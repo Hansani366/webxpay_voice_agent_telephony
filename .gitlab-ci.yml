@@ -89,6 +89,11 @@ deploy-job:
     # Securely Copies (SCP) the generated .env file to a temporary location on the remote server
     - scp -o StrictHostKeyChecking=no -i $SSH_KEY .env $DEPLOY_USER@$DEPLOY_HOST:/tmp/.env
 
+    # Writes the google service json variables (stored in GitLab CI) to a local vertex_ai_service_account_key.json file
+    - printf "%s" "$SERVICE_JSON_CONTENT" > vertex_ai_service_account_key.json
+    # Securely Copies (SCP) the generated vertex_ai_service_account_key.json file to a temporary location on the remote server
+    - scp -o StrictHostKeyChecking=no -i $SSH_KEY vertex_ai_service_account_key.json $DEPLOY_USER@$DEPLOY_HOST:/tmp/vertex_ai_service_account_key.json
+
     # 3. Executes the main deployment logic remotely via SSH
     # Note: Variables like $DEPLOY_DIR and $REGISTRY_HOST are expanded by GitLab CI before sending the command
     - |
