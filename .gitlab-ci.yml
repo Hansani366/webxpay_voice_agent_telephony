@@ -1,0 +1,129 @@
+# CI/ CD Pipeline
+variables:
+  # -------------------------------------
+  # CONFIGURATION VARIABLES
+  # -------------------------------------
+  # Sets the specific name for the application image being built
+  IMAGE_NAME: hutch-mpbx-cybergate-support-agent-demo
+  # Uses the short Git commit hash (GitLab built-in variable) to tag the image version
+  IMAGE_TAG: $CI_COMMIT_SHORT_SHA
+
+  # The hostname of the private container registry
+  REGISTRY_HOST: "gitlab-docker-harbor-node2.cybergate.lk"
+  # The project path/namespace within the registry
+  REGISTRY_PROJECT: "hutch-mpbx-cybergate-support-agent-demo"
+
+  # The username for the remote deployment server
+  DEPLOY_USER: "ubuntu"
+  # The IP address of the remote deployment server
+  DEPLOY_HOST: "dialog-ai-connect-cluster.cyber.lk"
+  # The absolute path to the application directory on the remote server
+  DEPLOY_DIR: "/opt/voice-ai-agents/hutch_mpbx_cybergate_support_voice_ai_agent"
+
+stages:
+  # Defines the sequential order of pipeline stages
+  - test
+  - build
+  - deploy
+
+# -----------------------
+# TEST STAGE
+# -----------------------
+test-job:
+  # Assigns this job to the 'test' stage
+  stage: test
+  script:
+    # Prints a message to indicate testing has started
+    - echo "Running unit tests..."
+    # Pauses for 1 seconds to simulate a test execution time
+    - sleep 1
+    # Prints a dummy success message for code coverage
+    - echo "Code coverage is 90%"
+
+# -----------------------
+# BUILD STAGE
+# -----------------------
+build-job:
+  # Assigns this job to the 'build' stage
+  stage: build
+  # Uses the official Docker image to run the build commands
+  image: docker:latest
+  services:
+    # Enables Docker-in-Docker (dind) so we can run docker commands inside this container
+    - docker:dind
+  variables:
+    # Configures the Docker TLS certificate directory for secure communication
+    DOCKER_TLS_CERTDIR: "/certs"
+  before_script:
+    # Prints the name and tag of the image about to be built for logging
+    - echo "Building - $IMAGE_NAME:$IMAGE_TAG" 
+    # Logs into the private container registry (Harbor) using the defined host variable and secrets
+    - docker login -u $REGISTRY_USER -p $REGISTRY_PASS $REGISTRY_HOST
+  script:
+    # Builds the Docker image using the registry host and project variables to construct the full tag
+    - docker build --no-cache -t $REGISTRY_HOST/$REGISTRY_PROJECT/$IMAGE_NAME:$IMAGE_TAG .
+    # Pushes the newly built and tagged image to the remote Harbor registry
+    - docker push $REGISTRY_HOST/$REGISTRY_PROJECT/$IMAGE_NAME:$IMAGE_TAG
+
+# -----------------------
+# DEPLOY STAGE
+# -----------------------
+deploy-job:
+  # Assigns this job to the 'deploy' stage
+  stage: deploy
+  before_script:
+    # Refreshes the package list on the runner environment
+    - apt-get update -y
+    # Installs the SSH client needed to connect to the remote server
+    - apt-get install -y openssh-client
+    # Sets secure permissions on the private SSH key variable so the system accepts it
+    - chmod 400 $SSH_KEY
+  script:
+    # 1. Connects to the remote server via SSH using variables and creates the application directory if it doesn't exist
+    - ssh -o StrictHostKeyChecking=no -i $SSH_KEY $DEPLOY_USER@$DEPLOY_HOST "sudo mkdir -p $DEPLOY_DIR"
+
+    # 2. Securely Copies (SCP) the docker-compose file to a temporary location on the remote server
+    - scp -o StrictHostKeyChecking=no -i $SSH_KEY docker-compose.yml $DEPLOY_USER@$DEPLOY_HOST:/tmp/docker-compose.yml
+    # Writes the environment variables (stored in GitLab CI) to a local .env file
+    - printf "%s" "$ENV_CONTENT" > .env
+    # Securely Copies (SCP) the generated .env file to a temporary location on the remote server
+    - scp -o StrictHostKeyChecking=no -i $SSH_KEY .env $DEPLOY_USER@$DEPLOY_HOST:/tmp/.env
+
+    # 3. Executes the main deployment logic remotely via SSH
+    # Note: Variables like $DEPLOY_DIR and $REGISTRY_HOST are expanded by GitLab CI before sending the command
+    - |
+      ssh -o StrictHostKeyChecking=no -i $SSH_KEY $DEPLOY_USER@$DEPLOY_HOST "
+        # Moves the docker-compose file from temp to the actual application directory
+        sudo mv /tmp/docker-compose.yml $DEPLOY_DIR/docker-compose.yml &&
+        # Moves the .env file from temp to the actual application directory
+        sudo mv /tmp/.env $DEPLOY_DIR/.env &&
+        
+        # Sets the full image path variable for the current commit using the registry variables
+        export FULL_IMAGE_NAME=$REGISTRY_HOST/$REGISTRY_PROJECT/$IMAGE_NAME:$IMAGE_TAG &&
+        # Sets the image tag variable specifically
+        export IMAGE_TAG=$IMAGE_TAG &&
+        
+        # Authenticates the remote server's Docker client with the registry to allow pulling the image
+        sudo docker login -u $REGISTRY_USER -p $REGISTRY_PASS $REGISTRY_HOST &&
+        # Pulls the specific image version built in the previous stage
+        sudo docker pull \$FULL_IMAGE_NAME &&
+        # Navigates into the application directory
+        cd $DEPLOY_DIR &&
+        
+        # Starts the containers in detached mode, forcing recreation to ensure the new image is used
+        # The -E flag ensures the exported environment variables (FULL_IMAGE_NAME, etc.) are passed to sudo
+        sudo -E docker compose up -d --force-recreate && 
+
+        # ---------------------------------------------------------
+        # CLEANUP LOGIC (Runs immediately after new version is up)
+        # ---------------------------------------------------------
+        echo 'Cleaning up old images...' &&
+        # 1. List all images in format 'Repo:Tag'
+        # 2. Filter for ONLY images from this specific project registry
+        # 3. Exclude (grep -v) the specific NEW tag we just deployed
+        # 4. Remove (rmi) everything else
+        sudo docker images --format '{{.Repository}}:{{.Tag}}' \
+        | grep '$REGISTRY_HOST/$REGISTRY_PROJECT/$IMAGE_NAME' \
+        | grep -v '$IMAGE_TAG' \
+        | xargs -r sudo docker rmi || true
+      "

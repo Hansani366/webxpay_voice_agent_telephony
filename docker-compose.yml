@@ -1,0 +1,17 @@
+services:
+  # The service definition for the AI agent powered by Livekit
+  api:
+    # Pulls the specific Docker image from your private GitLab Harbor registry.
+    # Uses the ${IMAGE_TAG} environment variable to dynamically select the version.
+    image: gitlab-docker-harbor-node2.cybergate.lk/hutch-mpbx-cybergate-support-agent-demo/hutch-mpbx-cybergate-support-agent-demo:${IMAGE_TAG}
+
+    # Assigns a static name to the container for easier reference (e.g., in logs or CLI commands)
+    container_name: hutch-mpbx-cybergate-support-agent-demo
+    
+    network_mode: host
+    
+    # Loads environment variables (like API keys and database credentials) from the local .env file
+    env_file:
+      - .env
+    
+    restart: unless-stopped
