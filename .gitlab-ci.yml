@@ -60,6 +60,11 @@ build-job:
     # Logs into the private container registry (Harbor) using the defined host variable and secrets
     - docker login -u $REGISTRY_USER -p $REGISTRY_PASS $REGISTRY_HOST
   script:
+    # Writes the environment variables (stored in GitLab CI) to a local .env file
+    - printf "%s" "$ENV_CONTENT" > .env
+    # Securely Copies (SCP) the generated .env file to a temporary location on the remote server
+    - scp -o StrictHostKeyChecking=no -i $SSH_KEY .env $DEPLOY_USER@$DEPLOY_HOST:/tmp/.env
+    
     # Builds the Docker image using the registry host and project variables to construct the full tag
     - docker build --no-cache -t $REGISTRY_HOST/$REGISTRY_PROJECT/$IMAGE_NAME:$IMAGE_TAG .
     # Pushes the newly built and tagged image to the remote Harbor registry
@@ -84,6 +89,7 @@ deploy-job:
 
     # 2. Securely Copies (SCP) the docker-compose file to a temporary location on the remote server
     - scp -o StrictHostKeyChecking=no -i $SSH_KEY docker-compose.yml $DEPLOY_USER@$DEPLOY_HOST:/tmp/docker-compose.yml
+    
     # Writes the environment variables (stored in GitLab CI) to a local .env file
     - printf "%s" "$ENV_CONTENT" > .env
     # Securely Copies (SCP) the generated .env file to a temporary location on the remote server
