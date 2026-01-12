@@ -20,6 +20,8 @@ from livekit.agents import (
     AgentSession,
     RoomInputOptions,
     function_tool,
+    mcp,
+    JobContext,
 )
 
 # LiveKit plugin imports
@@ -135,18 +137,40 @@ livekit_noise_cancellation = noise_cancellation.BVC()
 ########################################
 # DEFINE AI AGENT
 ########################################
-class Assistant(Agent):
-    def __init__(self) -> None:
-        super().__init__(
-            instructions=agent_system_prompt,
-            tools=[search_knowledge_base],
-        )
+# class Assistant(Agent):
+#     def __init__(self) -> None:
+#         super().__init__(
+#             instructions=agent_system_prompt,
+#             tools=[search_knowledge_base],
+#         )
 
 
 ########################################
 # MAIN ENTRYPOINT
 ########################################
-async def entrypoint(ctx: agents.JobContext):
+async def entrypoint(ctx: JobContext):
+
+    # Connect to the Job Context
+    logging.info("Starting agent session")
+    await ctx.connect()
+
+    # Fetch the call id from Job Context
+    call_id = ""
+
+    # Create MCP Server instance
+    mcp_server = mcp.MCPServerHTTP(
+        url=os.getenv("MCP_SERVER_URL"),
+        headers={"call_id": call_id, "X-API-Key": os.getenv("MCP_API_KEY")},
+    )
+
+    # Initialize the MCP Server
+    await mcp_server.initialize()
+
+    # List all the tools from MCP server
+    tools = await mcp_server.list_tools()
+    for tool in tools:
+        print(tool.__livekit_raw_tool_info)
+
     session = AgentSession(
         llm=google.beta.realtime.RealtimeModel(
             model=llm_model,
@@ -165,7 +189,11 @@ async def entrypoint(ctx: agents.JobContext):
 
     await session.start(
         room=ctx.room,
-        agent=Assistant(),
+        # Initialize the AI Agent with MCP
+        agent=Agent(
+            instructions=agent_system_prompt,
+            mcp_servers=[mcp_server],
+        ),
         room_input_options=RoomInputOptions(
             noise_cancellation=livekit_noise_cancellation,
         ),
