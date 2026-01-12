@@ -1,0 +1,1 @@
+Seba asked to use full_call_id for initializing the MCP for call transfer
