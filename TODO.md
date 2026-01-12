@@ -1,2 +1,2 @@
-- Write the call transfer with MCP refering to the Seba's code
-- Test it properly before sharing with the team
+- Ask Seba What should be the value for call_id
+    - Because I didnt get it from the JonContext metadata
