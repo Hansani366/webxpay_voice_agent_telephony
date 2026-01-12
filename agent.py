@@ -29,7 +29,6 @@ from livekit.plugins import google
 from livekit.plugins import noise_cancellation
 from livekit.plugins import silero
 
-# DEPLOYMENT TODO: If deployment is not working comment out the following line
 from livekit.plugins.turn_detector.multilingual import MultilingualModel
 
 # Logging configuration
@@ -39,10 +38,10 @@ logger = logging.getLogger(ai_agent_name)
 logging.basicConfig(level=logging.WARNING)
 
 # Import RAG tool
-# DEVELOPMENT TODO: for development use the following
-# from database.retrieval_tool import RetrievalTool, RAGConfig
-# DEPLOYMENT TODO: for deployment use the following
 from retrieval_tool_deploy import RetrievalTool, RAGConfig
+
+# Imports for the Cal Transfer feature
+import json
 
 # Import System Prompt
 from cybergate_support_system_prompt_with_rag import (
@@ -154,7 +153,20 @@ async def entrypoint(ctx: JobContext):
     logging.info("Starting agent session")
     await ctx.connect()
 
-    # Fetch the call id from Job Context
+    # TODO: Uncomment the following if you need to use the JobContexnt metadata
+    # raw_metadata = ctx.job.metadata
+    # if raw_metadata:
+    #     try:
+    #         metadata = json.loads(raw_metadata)
+    #     except json.JSONDecodeError:
+    #         logging.warning(f"Invalid job metadata (not JSON): {raw_metadata}")
+    #         metadata = {}
+    # else:
+    #     metadata = {}
+
+    # logging.info(f"Job Metadata: {metadata}")
+
+    # Get the call id
     call_id = ""
 
     # Create MCP Server instance
@@ -183,7 +195,6 @@ async def entrypoint(ctx: JobContext):
             location="us-central1",
         ),
         vad=vad_model,
-        # DEPLOYMENT TODO: If deployment is not working comment out the following line
         turn_detection=MultilingualModel(),
     )
 
