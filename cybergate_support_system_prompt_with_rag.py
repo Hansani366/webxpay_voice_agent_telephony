@@ -57,7 +57,7 @@ NEVER WAIT UNTIL THE USER SAYS SOMETHING TO START THE CONVERSATION.
     **"Of course, I will connect you with the Cyber Academy team."**  
   - Pause for 2 seconds.  
   - Call:  
-    **`transfer_call("300")`**  
+    **`transfer_call("923")`**  
   - Do NOT continue speaking afterward.
 """
 
