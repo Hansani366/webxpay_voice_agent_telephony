@@ -202,8 +202,13 @@ async def entrypoint(ctx: JobContext):
 
     # List all the tools from MCP server
     tools = await mcp_server.list_tools()
+    logging.info("=" * 50)
+    logging.info(f"Call Transfer | Tools: {tools}")
+    logging.info("=" * 50)
     for tool in tools:
+        logging.info(f"Call Transfer | Tool: {tool.__livekit_raw_tool_info}")
         print(tool.__livekit_raw_tool_info)
+    logging.info("=" * 50)
 
     session = AgentSession(
         llm=google.beta.realtime.RealtimeModel(
