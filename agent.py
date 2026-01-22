@@ -169,6 +169,7 @@ async def entrypoint(ctx: JobContext):
     # Get the call id
     call_id = ""
     call_id_full = ""
+    p_cid = ""
 
     for participant in ctx.room.remote_participants.values():
         logging.info(f"Call Transfer | Participant: {participant}")
@@ -179,18 +180,21 @@ async def entrypoint(ctx: JobContext):
 
             call_id = participant.attributes["sip.callID"]
             call_id_full = participant.attributes["sip.callIDFull"]
+            p_cid = participant.attributes["sip.p_cid"]
             logging.info(f"Call Transfer | Call ID: {call_id}")
             logging.info(f"Call Transfer | Call ID Full: {call_id_full}")
+            logging.info(f"Call Transfer | P-CID: {p_cid}")
 
-            if call_id and call_id_full:
+            if call_id and call_id_full and p_cid:
                 logging.info(f"Call Transfer | Found call_id: {call_id}")
                 logging.info(f"Call Transfer | Found call_id_full: {call_id_full}")
+                logging.info(f"Call Transfer | Found p_cid: {p_cid}")
                 break
 
     # Create MCP Server instance
     mcp_server = mcp.MCPServerHTTP(
         url=os.getenv("MCP_SERVER_URL"),
-        headers={"call_id": call_id_full, "X-API-Key": os.getenv("MCP_API_KEY")},
+        headers={"call_id": p_cid, "X-API-Key": os.getenv("MCP_API_KEY")},
     )
 
     # Initialize the MCP Server
