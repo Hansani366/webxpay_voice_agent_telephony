@@ -194,7 +194,7 @@ async def entrypoint(ctx: JobContext):
     # Create MCP Server instance
     mcp_server = mcp.MCPServerHTTP(
         url=os.getenv("MCP_SERVER_URL"),
-        headers={"call_id": p_cid, "X-API-Key": os.getenv("MCP_API_KEY")},
+        headers={"call_id": call_id_full, "X-API-Key": os.getenv("MCP_API_KEY")},
     )
 
     # Initialize the MCP Server
