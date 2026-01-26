@@ -14,7 +14,7 @@ dist/
 *.py[cod]
 
 # Log files
-*.log
+# *.log
 
 # Package files
 *.jar
@@ -47,3 +47,6 @@ Thumbs.db
 *.flv
 *.mov
 *.wmv
+
+.env
+vertex_ai_service_account_key.json
