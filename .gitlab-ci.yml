@@ -1,4 +1,5 @@
 # CI/ CD Pipeline
+# Tiggering the pipeline manually
 variables:
   # -------------------------------------
   # CONFIGURATION VARIABLES
