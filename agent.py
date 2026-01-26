@@ -37,6 +37,11 @@ import logging
 logger = logging.getLogger(ai_agent_name)
 logging.basicConfig(level=logging.WARNING)
 
+# Silence websocket debug spam
+logging.getLogger("websockets").setLevel(logging.WARNING)
+logging.getLogger("websockets.client").setLevel(logging.WARNING)
+logging.getLogger("websockets.server").setLevel(logging.WARNING)
+
 # Import RAG tool
 from retrieval_tool_deploy import RetrievalTool, RAGConfig
 
