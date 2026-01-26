@@ -43,8 +43,10 @@ from retrieval_tool_deploy import RetrievalTool, RAGConfig
 # Import System Prompt
 from cybergate_support_system_prompt_with_rag import (
     persona,
-    pinecone_namespace_mapping,
+    # pinecone_namespace_mapping,
+    office_hours,
     conversational_rules_with_tool_calls,
+    available_tools,
     general_guidelines,
     guardrails,
     language_usage_policy,
@@ -56,8 +58,10 @@ from cybergate_support_system_prompt_with_rag import (
 agent_system_prompt = "\n\n".join(
     [
         persona,
-        pinecone_namespace_mapping,
+        # pinecone_namespace_mapping,
+        office_hours,
         conversational_rules_with_tool_calls,
+        available_tools,
         general_guidelines,
         guardrails,
         language_usage_policy,
