@@ -28,6 +28,16 @@ stages:
   - deploy
 
 # -----------------------
+# ENABLING S3 CACHE
+# -----------------------
+cache:
+  key: "$CI_PROJECT_NAME"
+  paths:
+    - .m2/
+    - node_modules/
+    - build/
+
+# -----------------------
 # TEST STAGE
 # -----------------------
 test-job:
