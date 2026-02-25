@@ -4,14 +4,10 @@
 - uv sync
 - uv run agent.py start
 
-========================
-
 # Live Testing
 - Call These Numbers to Test the Voice AI Agents
     - `072 753 2695` (Direct Call)
     - `075 338 2100` (Whatsapp Call)
-
-========================
 
 # Platform Details
 - Hutch uc2
@@ -33,12 +29,12 @@
             - `Chanka AI_Agent_FinTech`
                 - Name: `AI_Agent_FinTech - LVKit Cloud - Inbound`
                 - SIP URI: `sip:fintech-support-ai-agent@dialog-ai-connect-cluster.cyber.lk`
-        
+            
         - 5th user: `Cybergate`
             - `Chanka AI_Agent_Cybergate`
                 - Name: `AI_Agent_Cybergate - LVKit Cloud - Inbound`
                 - SIP URI: `sip:hutch-oc-ai-agent@aikit.hutch.cybergate.lk`
-        
+            
         - 6th user: `CFC Pharmacy`
             - `Chanka AI_Agent_CFC_Diaog_OC`
                 - Name: `AI_Agent_CFG_Dialog LVKit - Inbound`
@@ -48,7 +44,7 @@
             - `Chanka AI_Agent_CG_Hutch_OC`
                 - Name: `AI_Agent_CG_Hutch LVKit - Inbound`
                 - SIP URI: `sip:hutch-oc-ai-agent@uc13.hutch.cybergate.lk:5062`
-        
+            
         - 3rd user: xxxxx
         - 7th user: xxxxx
         - 8th user: xxxxx
@@ -61,8 +57,6 @@
     - Callflow: not configured yet
     - SIP users: not configured yet
 
-========================
-
 # Configuration Details
 - Dialog AI Agents
     - Livekit Details
@@ -74,9 +68,6 @@
         - MCP_SERVER_URL: not enabled yet
         - MCP_API_KEY: not enabled yet
 
-
-------------------------
-
 - Hutch AI Agents
     - Livekit Details
         - LIVEKIT_URL: `wss://aikit.hutch.cybergate.lk`
@@ -87,11 +78,8 @@
         - MCP_SERVER_URL: `https://uc2.hutch.cybergate.lk:9443/ucp/v2/mcp`
         - MCP_API_KEY: hidden for security purposes
 
-------------------------
-
-- SIP Trunk Details: Refer to the SIP trunk configuration repo
-
-========================
+- SIP Trunk Details
+    - Refer to the SIP trunk configuration repo
 
 # Important Details
 - Dialog AI Agents
@@ -103,4 +91,3 @@
     - `Cybergate`
     - `CFC Pharmacy`
     - `Hutch Enterprise`
-
