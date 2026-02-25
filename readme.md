@@ -14,7 +14,6 @@
 ========================
 
 # Platform Details
-
 - Hutch uc2
     - Platform URL: `https://uc2.hutch.cybergate.lk/portal/reports/users-activity`
     - Account: `Cybergate Demo (child of Admin)`
@@ -65,7 +64,6 @@
 ========================
 
 # Configuration Details
-
 - Dialog AI Agents
     - Livekit Details
         - LIVEKIT_URL: `wss://dialog-ai-connect-cluster.cyber.lk`
