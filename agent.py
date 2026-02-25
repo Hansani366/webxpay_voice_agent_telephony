@@ -19,7 +19,7 @@ from livekit.agents import (
     Agent,
     AgentSession,
     RoomInputOptions,
-    function_tool,
+    # function_tool,
     mcp,
     JobContext,
 )
@@ -37,17 +37,21 @@ import logging
 logger = logging.getLogger(ai_agent_name)
 logging.basicConfig(level=logging.WARNING)
 
+# Silence websocket debug spam
+logging.getLogger("websockets").setLevel(logging.WARNING)
+logging.getLogger("websockets.client").setLevel(logging.WARNING)
+logging.getLogger("websockets.server").setLevel(logging.WARNING)
+
 # Import RAG tool
 from retrieval_tool_deploy import RetrievalTool, RAGConfig
-
-# Imports for the Cal Transfer feature
-import json
 
 # Import System Prompt
 from cybergate_support_system_prompt_with_rag import (
     persona,
-    pinecone_namespace_mapping,
+    # pinecone_namespace_mapping,
+    office_hours,
     conversational_rules_with_tool_calls,
+    available_tools,
     general_guidelines,
     guardrails,
     language_usage_policy,
@@ -59,8 +63,10 @@ from cybergate_support_system_prompt_with_rag import (
 agent_system_prompt = "\n\n".join(
     [
         persona,
-        pinecone_namespace_mapping,
+        # pinecone_namespace_mapping,
+        office_hours,
         conversational_rules_with_tool_calls,
+        available_tools,
         general_guidelines,
         guardrails,
         language_usage_policy,
@@ -74,49 +80,49 @@ _rag_config = RAGConfig.from_env()
 _retrieval_tool = RetrievalTool(_rag_config)
 
 
-########################################
-# DEFINE FUNCTION TOOLS
-########################################
-@function_tool(
-    name="search_knowledge_base",
-    description="""
-    Retrive relevant information from knowledge base for a given query.
-    
-    Args:
-        query: The search query or question (be specific)
-        namespace: The namespace of the knowledge base to search in (select from given options)
-        max_results: Maximum number of documents to retrieve (default: 4)
-    """,
-)
-async def search_knowledge_base(
-    query: str, namespace: str, max_results: int = 4
-) -> str:
-    logger.info(f"Searching documents for: {query}")
+# ########################################
+# # DEFINE FUNCTION TOOLS
+# ########################################
+# @function_tool(
+#     name="search_knowledge_base",
+#     description="""
+#     Retrive relevant information from knowledge base for a given query.
 
-    try:
-        result = _retrieval_tool.retrieve_documents(
-            query,
-            namespace,
-            top_k=max_results,
-        )
+#     Args:
+#         query: The search query or question (be specific)
+#         namespace: The namespace of the knowledge base to search in (select from given options)
+#         max_results: Maximum number of documents to retrieve (default: 4)
+#     """,
+# )
+# async def search_knowledge_base(
+#     query: str, namespace: str, max_results: int = 4
+# ) -> str:
+#     logger.info(f"Searching documents for: {query}")
 
-        if not result:
-            return "No relevant documents found."
+#     try:
+#         result = _retrieval_tool.retrieve_documents(
+#             query,
+#             namespace,
+#             top_k=max_results,
+#         )
 
-        response = "Search Results:\n"
+#         if not result:
+#             return "No relevant documents found."
 
-        if result["context"]:
-            response += f"[context]: {result['context']}\n\n"
+#         response = "Search Results:\n"
 
-        print("=*60")
-        print(response)
-        print("=*60")
+#         if result["context"]:
+#             response += f"[context]: {result['context']}\n\n"
 
-        return response
+#         print("=*60")
+#         print(response)
+#         print("=*60")
 
-    except Exception as e:
-        logger.error(f"Error in document search: {str(e)}")
-        return f"I encountered an error while searching for documents: {str(e)}"
+#         return response
+
+#     except Exception as e:
+#         logger.error(f"Error in document search: {str(e)}")
+#         return f"I encountered an error while searching for documents: {str(e)}"
 
 
 ########################################
@@ -134,17 +140,6 @@ livekit_noise_cancellation = noise_cancellation.BVC()
 
 
 ########################################
-# DEFINE AI AGENT
-########################################
-# class Assistant(Agent):
-#     def __init__(self) -> None:
-#         super().__init__(
-#             instructions=agent_system_prompt,
-#             tools=[search_knowledge_base],
-#         )
-
-
-########################################
 # MAIN ENTRYPOINT
 ########################################
 async def entrypoint(ctx: JobContext):
@@ -152,19 +147,6 @@ async def entrypoint(ctx: JobContext):
     # Connect to the Job Context
     logging.info("Starting agent session")
     await ctx.connect()
-
-    # TODO: Uncomment the following if you need to use the JobContexnt metadata
-    # raw_metadata = ctx.job.metadata
-    # if raw_metadata:
-    #     try:
-    #         metadata = json.loads(raw_metadata)
-    #     except json.JSONDecodeError:
-    #         logging.warning(f"Invalid job metadata (not JSON): {raw_metadata}")
-    #         metadata = {}
-    # else:
-    #     metadata = {}
-
-    # logging.info(f"Job Metadata: {metadata}")
 
     # Get the call id
     call_id = ""
@@ -231,6 +213,7 @@ async def entrypoint(ctx: JobContext):
         agent=Agent(
             instructions=agent_system_prompt,
             mcp_servers=[mcp_server],
+            # tools=[search_knowledge_base],
         ),
         room_input_options=RoomInputOptions(
             noise_cancellation=livekit_noise_cancellation,
