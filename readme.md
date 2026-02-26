@@ -83,7 +83,7 @@
 
 | Agent Name (from Dispatch Rule) | Number (from Inbound Rule) | SIP URI | Extension |
 | --- | --- | --- | --- |
-| hutch-mpbx-cybergate-support-agent-demo | hutch-oc-ai-agent | `sip:hutch-oc-ai-agent@aikit.hutch.cybergate.lk` or `sip:hutch-oc-ai-agent@uc13.hutch.cybergate.lk:5062` | 5 or 9 |
+| hutch-mpbx-cybergate-support-agent-demo | hutch-oc-ai-agent | `sip:hutch-oc-ai-agent@uc13.hutch.cybergate.lk:5062` | 9 |
 | dialog-mpbx-cfc-pharmacy-agent-demo | dialog-oc-ai-agent | `sip:dialog-oc-ai-agent@uc13.hutch.cybergate.lk:5062` | 6 |
 
 # Important Details
