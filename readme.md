@@ -38,7 +38,7 @@
         - 5th user: `CFC Pharmacy > Livekit Cloud AI Agent`
             - `Chanka AI_Agent_CFC_Managed_Cloud`
                 - Name: `AI_Agent_CFC_Managed_Cloud_Dialog LVKit - Inbound`
-                - SIP URI: `sip:+94765662455@uc13.hutch.cybergate.lk:5062` 
+                - SIP URI: `sip:+94765662455@sip:3pac6kyvtzh.sip.livekit.cloud` 
             
         - 6th user: `CFC Pharmacy`
             - `Chanka AI_Agent_CFC_Diaog_OC`
