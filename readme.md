@@ -6,7 +6,7 @@
 
 # Live Testing
 - Call These Numbers to Test the Voice AI Agents
-    - `072 753 2695` (Direct Call)
+    - `072 753 2695` (Direct Call or Dialog UCP)
     - `075 338 2100` (Whatsapp Call)
 
 # Platform Details
@@ -30,10 +30,15 @@
                 - Name: `AI_Agent_FinTech - LVKit Cloud - Inbound`
                 - SIP URI: `sip:fintech-support-ai-agent@dialog-ai-connect-cluster.cyber.lk`
             
-        - 5th user: `Cybergate`
+        <!-- - 5th user: `Cybergate`
             - `Chanka AI_Agent_Cybergate`
                 - Name: `AI_Agent_Cybergate - LVKit Cloud - Inbound`
-                - SIP URI: `sip:hutch-oc-ai-agent@aikit.hutch.cybergate.lk`
+                - SIP URI: `sip:hutch-oc-ai-agent@aikit.hutch.cybergate.lk` -->
+
+        - 5th user: `CFC Pharmacy > Livekit Cloud AI Agent`
+            - `Chanka AI_Agent_CFC_Managed_Cloud`
+                - Name: `AI_Agent_CFC_Managed_Cloud_Dialog LVKit - Inbound`
+                - SIP URI: `sip:+94765662455@uc13.hutch.cybergate.lk:5062` 
             
         - 6th user: `CFC Pharmacy`
             - `Chanka AI_Agent_CFC_Diaog_OC`
