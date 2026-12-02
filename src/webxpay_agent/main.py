@@ -74,6 +74,9 @@ async def entrypoint(ctx: JobContext):
             project=config.GCP_PROJECT,
             location=config.GCP_LOCATION,
             **({"api_version": config.LLM_API_VERSION} if config.LLM_API_VERSION else {}),
+            # Sent only when switched on, so the default setup is unchanged
+            **({"proactivity": True} if config.LLM_PROACTIVE_AUDIO else {}),
+            **({"enable_affective_dialog": True} if config.LLM_AFFECTIVE_DIALOG else {}),
         ),
         vad=vad_model,
         turn_detection=MultilingualModel(),
@@ -89,7 +92,8 @@ async def entrypoint(ctx: JobContext):
             return
         silent_prompts += 1
         if silent_prompts == 1:
-            await session.generate_reply(instructions=silence_reprompt)
+            # No tools: the re-prompt only brings the caller back, it never acts
+            await session.generate_reply(instructions=silence_reprompt, tool_choice="none")
             # Leave "away" so a second silence fires the event again
             session.reset_away_timer()
         else:
