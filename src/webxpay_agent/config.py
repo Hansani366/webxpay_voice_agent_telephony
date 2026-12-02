@@ -29,6 +29,12 @@ LLM_VOICE = env("GEMINI_VOICE", "Kore")
 LLM_TEMPERATURE = float(env("GEMINI_TEMPERATURE", "0.6"))
 # Leave unset to use the plugin's default Live API version
 LLM_API_VERSION = env("GEMINI_API_VERSION") or None
+# Gemini audio features (best practice 1). Off by default: turn on only after a
+# test call shows the model accepts them, or every call fails at connect.
+# Proactive audio: the model decides when to answer (ignores audio not meant for it).
+# Affective dialog: the model matches its tone to how the caller speaks.
+LLM_PROACTIVE_AUDIO = (env("GEMINI_PROACTIVE_AUDIO", "false") or "").lower() == "true"
+LLM_AFFECTIVE_DIALOG = (env("GEMINI_AFFECTIVE_DIALOG", "false") or "").lower() == "true"
 GCP_PROJECT = env("VERTEX_PROJECT") or env("GOOGLE_CLOUD_PROJECT", "webxpay-new")
 GCP_LOCATION = env("VERTEX_LOCATION") or env("GOOGLE_CLOUD_LOCATION", "us-central1")
 
@@ -45,8 +51,9 @@ TEAM_EXTENSIONS = {
     "sales": env("TRANSFER_EXTENSION_SALES") or DEFAULT_EXTENSION,
 }
 
-# Seconds of caller silence before "Are you still there?". A second silence ends the call.
-SILENCE_TIMEOUT_S = float(env("SILENCE_TIMEOUT_S", "5"))
+# Seconds of caller silence before the agent re-asks its last question. A second
+# silence ends the call. 8, not 5: callers need time to find dates and IDs.
+SILENCE_TIMEOUT_S = float(env("SILENCE_TIMEOUT_S", "8"))
 
 # ---------- Langfuse (all three empty = tracing off) ----------
 LANGFUSE_PUBLIC_KEY = env("LANGFUSE_PUBLIC_KEY")
