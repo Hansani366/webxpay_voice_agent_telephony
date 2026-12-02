@@ -1,17 +1,29 @@
 ########################################
-# AI AGENT NAME
-########################################
-ai_agent_name = "hutch-mpbx-cybergate-support-agent-demo"
-
-########################################
 # AI Agent Imports
 ########################################
+import asyncio
 import os
+from typing import Literal
 
 # Third-party library imports
 from dotenv import load_dotenv
 
 load_dotenv(".env")
+
+########################################
+# AI AGENT CONFIGURATION (from .env, see sample.env)
+########################################
+# Must match the agent name in the LiveKit SIP dispatch rule
+ai_agent_name = os.getenv("AI_AGENT_NAME", "hutch-mpbx-cybergate-support-agent-demo")
+
+llm_model = os.getenv("GEMINI_MODEL", "gemini-3.8-live")
+llm_voice = os.getenv("GEMINI_VOICE", "Kore")
+llm_temperature = float(os.getenv("GEMINI_TEMPERATURE", "0.8"))
+# Leave unset to use the plugin's default Live API version
+llm_api_version = os.getenv("GEMINI_API_VERSION") or None
+
+gcp_project = os.getenv("GOOGLE_CLOUD_PROJECT", "pbx-cg")
+gcp_location = os.getenv("GOOGLE_CLOUD_LOCATION", "us-central1")
 
 # LiveKit core agent imports
 from livekit import agents
@@ -19,7 +31,7 @@ from livekit.agents import (
     Agent,
     AgentSession,
     RoomInputOptions,
-    # function_tool,
+    function_tool,
     mcp,
     JobContext,
 )
@@ -48,7 +60,7 @@ from retrieval_tool_deploy import RetrievalTool, RAGConfig
 # Import System Prompt
 from cybergate_support_system_prompt_with_rag import (
     persona,
-    # pinecone_namespace_mapping,
+    pinecone_namespace_mapping,
     office_hours,
     conversational_rules_with_tool_calls,
     available_tools,
@@ -63,7 +75,7 @@ from cybergate_support_system_prompt_with_rag import (
 agent_system_prompt = "\n\n".join(
     [
         persona,
-        # pinecone_namespace_mapping,
+        pinecone_namespace_mapping,
         office_hours,
         conversational_rules_with_tool_calls,
         available_tools,
@@ -80,60 +92,49 @@ _rag_config = RAGConfig.from_env()
 _retrieval_tool = RetrievalTool(_rag_config)
 
 
-# ########################################
-# # DEFINE FUNCTION TOOLS
-# ########################################
-# @function_tool(
-#     name="search_knowledge_base",
-#     description="""
-#     Retrive relevant information from knowledge base for a given query.
+########################################
+# DEFINE FUNCTION TOOLS
+########################################
+@function_tool(
+    name="search_knowledge_base",
+    description="""
+    Retrieve relevant information from the knowledge base for a given query.
 
-#     Args:
-#         query: The search query or question (be specific)
-#         namespace: The namespace of the knowledge base to search in (select from given options)
-#         max_results: Maximum number of documents to retrieve (default: 4)
-#     """,
-# )
-# async def search_knowledge_base(
-#     query: str, namespace: str, max_results: int = 4
-# ) -> str:
-#     logger.info(f"Searching documents for: {query}")
+    Args:
+        query: The search query in English (be specific)
+        namespace: "cybergate" for Cybergate Services questions, "cyber_academy" for Cyber Academy questions
+        max_results: Maximum number of documents to retrieve (default: 4)
+    """,
+)
+async def search_knowledge_base(
+    query: str,
+    namespace: Literal["cybergate", "cyber_academy"],
+    max_results: int = 4,
+) -> str:
+    logger.info(f"Searching knowledge base [{namespace}] for: {query}")
 
-#     try:
-#         result = _retrieval_tool.retrieve_documents(
-#             query,
-#             namespace,
-#             top_k=max_results,
-#         )
+    # Pinecone/embedding calls are blocking; keep them off the audio event loop
+    result = await asyncio.to_thread(
+        _retrieval_tool.retrieve_documents,
+        query,
+        namespace,
+        top_k=max_results,
+    )
 
-#         if not result:
-#             return "No relevant documents found."
+    if result.get("error"):
+        logger.error(f"Knowledge base search failed: {result['error']}")
+        return "The knowledge base is unavailable right now."
 
-#         response = "Search Results:\n"
+    if not result["context"]:
+        return "No relevant information found in the knowledge base."
 
-#         if result["context"]:
-#             response += f"[context]: {result['context']}\n\n"
-
-#         print("=*60")
-#         print(response)
-#         print("=*60")
-
-#         return response
-
-#     except Exception as e:
-#         logger.error(f"Error in document search: {str(e)}")
-#         return f"I encountered an error while searching for documents: {str(e)}"
+    return "Search Results:\n\n" + "\n\n---\n\n".join(result["context"])
 
 
 ########################################
-# AI AGENT CONFIGURATION VARIABLES
+# AI AGENT RUNTIME OBJECTS
 ########################################
 initial_greeting_prompt = "introduce yourself"
-
-llm_model = "gemini-live-2.5-flash-preview-native-audio-09-2025"
-llm_voice = "Kore"
-llm_temperature = 0.8
-llm_modalities = ["AUDIO"]
 
 vad_model = silero.VAD.load()
 livekit_noise_cancellation = noise_cancellation.BVC()
@@ -193,15 +194,15 @@ async def entrypoint(ctx: JobContext):
     logging.info("=" * 50)
 
     session = AgentSession(
-        llm=google.beta.realtime.RealtimeModel(
+        llm=google.realtime.RealtimeModel(
             model=llm_model,
             voice=llm_voice,
             temperature=llm_temperature,
             instructions=agent_system_prompt,
-            api_version="v1",
             vertexai=True,
-            project="pbx-cg",
-            location="us-central1",
+            project=gcp_project,
+            location=gcp_location,
+            **({"api_version": llm_api_version} if llm_api_version else {}),
         ),
         vad=vad_model,
         turn_detection=MultilingualModel(),
@@ -213,7 +214,7 @@ async def entrypoint(ctx: JobContext):
         agent=Agent(
             instructions=agent_system_prompt,
             mcp_servers=[mcp_server],
-            # tools=[search_knowledge_base],
+            tools=[search_knowledge_base],
         ),
         room_input_options=RoomInputOptions(
             noise_cancellation=livekit_noise_cancellation,
