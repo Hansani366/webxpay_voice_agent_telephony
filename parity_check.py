@@ -48,7 +48,8 @@ async def main() -> int:
                 if not ok:
                     print(f"     mock: {row}\n     api:  {api_record}")
 
-        for name, rows, key in (("merchants", mock.merchants, "merchant_id"), ("kb", mock.kb, "kb_id")):
+        for name, rows, key in (("merchants", mock.merchants, "merchant_id"), ("kb", mock.kb, "kb_id"),
+                                ("info", mock.info, "kb_id")):
             api_rows = await client._snapshot(name)
             api_ids = {r[key] for r in api_rows}
             mock_ids = {r[key] for r in rows}

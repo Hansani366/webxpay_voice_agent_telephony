@@ -14,9 +14,10 @@ Hutch unified communication demo. It follows the WebxPay AI Voicebot Script in
 | Refund status | Looks up a refund by transaction or refund reference |
 | Sales enquiry / onboarding | Explains onboarding and records a sales lead |
 | Technical support | Searches the WebxPay knowledge base; opens a ticket and transfers if the problem persists |
+| General questions | Answers from the platform's company info (products, payment methods, contact details, security) |
 | Pricing | Records a pricing lead for a customised quotation (never quotes rates) |
 | Working hours | Explains support hours; checks `is_office_open` on request; offers a support request |
-| Human agent | Saves a conversation summary as a case, then transfers the call |
+| Human agent | Checks office hours, saves a conversation summary as a case, then transfers the call. If the office is closed, it creates a callback request instead |
 | Silence | Asks "Are you still there?" after `SILENCE_TIMEOUT_S`, ends the call after a second silence |
 
 Settlement, transaction and refund details are given only after verification,
@@ -65,7 +66,7 @@ uv run parity_check.py
 ## Platform details
 
 - LiveKit: `wss://aikit.hutch.cybergate.lk`
-- PBX MCP server: `https://hutch.cybergate.lk:9443/ucp/v2/mcp` (`is_office_open`, `transfer_call`, `hangup_call`)
+- PBX MCP server: `https://hutch.cybergate.lk:9443/ucp/v2/mcp` (`is_office_open`, `transfer_call`). Today `is_office_open` says the office is closed (no hours configured), so the agent creates callback requests instead of transferring until office hours are set on the PBX
 - WebxPay Platform API: `https://platform-webxpay.cyber.lk` (agent service account)
 - Langfuse: `http://dialog-ai-connect-cluster.cyber.lk:3000`
 - Deploy folder on the host: `/opt/voice-ai-agents/hutch_webxpay_english_ai_agent`

@@ -2,7 +2,7 @@
 WebxPay Platform API client used by the voice agent.
 
 Reads (merchants, settlements, transactions, refunds, chargebacks, cases, the
-knowledge base) come from the platform's agent-only API (/api/agent/*). Writes
+knowledge base and company info) come from the platform's agent-only API (/api/agent/*). Writes
 (support cases, sales leads, call records) go back to it.
 
 WEBXPAY_API_MODE (only used when WEBXPAY_API_URL is set):
@@ -111,6 +111,7 @@ class MockStore:
     def __init__(self) -> None:
         self.merchants = _load_json("merchants")
         self.kb = _load_json("kb")
+        self.info = _load_json("info")
         self.settlements = _load_json("settlements")
         self.transactions = _load_json("transactions")
         self.refunds = _load_json("refunds")
@@ -165,8 +166,6 @@ class MockStore:
                     return row, "exact"
         return None, None
 
-    def search_kb(self, query: str, articles: list[dict] | None = None, limit: int = 2) -> list[dict]:
-        return search_articles(articles if articles is not None else self.kb, query, limit)
 
 
 def search_articles(articles: list[dict], query: str, limit: int = 2) -> list[dict]:
@@ -217,7 +216,8 @@ class WebxPayClient:
         )
         # Warm the token and the snapshots so the first tool call is fast
         await asyncio.gather(
-            self._snapshot("merchants"), self._snapshot("kb"), return_exceptions=True
+            self._snapshot("merchants"), self._snapshot("kb"), self._snapshot("info"),
+            return_exceptions=True,
         )
 
     async def aclose(self) -> None:
@@ -256,13 +256,14 @@ class WebxPayClient:
             return data.get("record"), data.get("matched_by")
         return None, None
 
-    async def _snapshot(self, name: Literal["merchants", "kb"]) -> list[dict]:
+    async def _snapshot(self, name: Literal["merchants", "kb", "info"]) -> list[dict]:
         cached = self._snapshots.get(name)
         if cached and time.monotonic() - cached[0] < SNAPSHOT_TTL_S:
             return cached[1]
         key = "merchants" if name == "merchants" else "articles"
+        mock_rows = getattr(self.mock, name)
         if self.mode != "on":
-            rows = self.mock.merchants if name == "merchants" else self.mock.kb
+            rows = mock_rows
         else:
             try:
                 r = await self._request("GET", f"/agent/snapshot/{name}")
@@ -273,7 +274,7 @@ class WebxPayClient:
                 if cached:
                     rows = cached[1]
                 else:
-                    rows = self.mock.merchants if name == "merchants" else self.mock.kb
+                    rows = mock_rows
         self._snapshots[name] = (time.monotonic(), rows)
         return rows
 
@@ -317,8 +318,9 @@ class WebxPayClient:
         return LookupResult(found=True, record=record, matched_by=matched_by, source=source)
 
     async def search_kb(self, query: str, limit: int = 2) -> list[dict]:
-        articles = await self._snapshot("kb")
-        return search_articles(articles, query, limit)
+        """Search the technical KB and the general company info together."""
+        kb, info = await asyncio.gather(self._snapshot("kb"), self._snapshot("info"))
+        return search_articles(kb + info, query, limit)
 
     # ---------- writes ----------
     async def _write(self, path: str, local_name: str, body: dict) -> dict | None:
