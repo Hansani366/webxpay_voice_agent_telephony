@@ -8,7 +8,7 @@ All data comes from the platform's agent-only API (/api/agent/*):
 
 If a read fails (timeout, network, server error) it raises WebxPayUnavailable,
 and the agent tells the caller the system is not reachable. If a write fails,
-the record is saved to logs/*.jsonl so the caller's request is not lost.
+the record is saved to logs/*.jsonl (LOCAL_RECORDS_DIR) so the caller's request is not lost.
 
 The platform does NOT restrict lookups to one merchant: a lookup returns any
 merchant's record. Every lookup here therefore checks that the record belongs
@@ -20,21 +20,19 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import os
 import random
 import re
 import time
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Literal
 
 import httpx
 
-logger = logging.getLogger("webxpay-client")
+from . import config
 
-LOCAL_RECORDS_DIR = Path(os.getenv("LOCAL_RECORDS_DIR", Path(__file__).parent / "logs"))
+logger = logging.getLogger("webxpay-client")
 
 SNAPSHOT_TTL_S = 60.0
 
@@ -68,16 +66,10 @@ def _alnum(value: str) -> str:
     return re.sub(r"[^A-Za-z0-9]", "", value or "").upper()
 
 
-def _env(name: str, default: str | None = None) -> str | None:
-    value = os.getenv(name, default)
-    # docker compose may keep the quotes from KEY="value" lines
-    return value.strip().strip('"').strip("'") if value else value
-
-
 def _append_local(name: str, record: dict) -> None:
     try:
-        LOCAL_RECORDS_DIR.mkdir(parents=True, exist_ok=True)
-        with open(LOCAL_RECORDS_DIR / f"{name}.jsonl", "a", encoding="utf-8") as f:
+        config.LOCAL_RECORDS_DIR.mkdir(parents=True, exist_ok=True)
+        with open(config.LOCAL_RECORDS_DIR / f"{name}.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
     except Exception as e:  # noqa: BLE001
         logger.error("Could not write local %s record: %s", name, e)
@@ -109,10 +101,10 @@ def search_articles(articles: list[dict], query: str, limit: int = 2) -> list[di
 ########################################
 class WebxPayClient:
     def __init__(self) -> None:
-        self.base_url = (_env("WEBXPAY_API_URL") or "").rstrip("/")
-        self.email = _env("WEBXPAY_API_EMAIL")
-        self.password = _env("WEBXPAY_API_PASSWORD")
-        self.timeout_s = float(_env("WEBXPAY_API_TIMEOUT_S", "2.0"))
+        self.base_url = config.WEBXPAY_API_URL
+        self.email = config.WEBXPAY_API_EMAIL
+        self.password = config.WEBXPAY_API_PASSWORD
+        self.timeout_s = config.WEBXPAY_API_TIMEOUT_S
         missing = [n for n, v in (("WEBXPAY_API_URL", self.base_url),
                                   ("WEBXPAY_API_EMAIL", self.email),
                                   ("WEBXPAY_API_PASSWORD", self.password)) if not v]

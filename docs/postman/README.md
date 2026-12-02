@@ -112,7 +112,7 @@ collection with other people.
 ## Step 1. Import the collection
 
 1. In Postman, click **Import**.
-2. Choose `postman/webxpay_platform_api.postman_collection.json`.
+2. Choose `docs/postman/webxpay_platform_api.postman_collection.json`.
 
 ## Step 2. Set the collection variables
 

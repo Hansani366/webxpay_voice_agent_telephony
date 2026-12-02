@@ -1,0 +1,24 @@
+# Secrets: provided at run time by docker-compose (env_file + volume), never baked in
+.env
+*.env
+!sample.env
+vertex_ai_service_account_key.json
+
+# Local virtualenv: the image builds its own with `uv sync --locked`,
+# and a copied macOS .venv would overwrite it
+.venv/
+
+# Local state and build noise
+.git/
+.gitlab-ci.yml
+__pycache__/
+*.py[cod]
+logs/
+.DS_Store
+.idea/
+.vscode/
+
+# Not needed at run time
+docs/
+readme.md
+CLAUDE.md
