@@ -1,7 +1,7 @@
 [project]
 name = "livekit-ai-agent-base"
 version = "0.1.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "bs4>=0.0.2",
     "dataclasses>=0.8",
@@ -13,9 +13,10 @@ dependencies = [
     "langchain-pinecone>=0.2.12",
     "langchain-text-splitters>=0.3.11",
     "langgraph>=0.6.8",
-    "livekit-agents[google,openai,silero,mcp]~=1.2",
+    "livekit-agents[google,mcp,openai,silero]~=1.8",
+    "livekit-plugins-google>=1.8.5",
     "livekit-plugins-noise-cancellation~=0.2",
-    "livekit-plugins-turn-detector>=1.2.9",
+    "livekit-plugins-turn-detector>=1.8",
     "logging>=0.4.9.6",
     "lxml>=6.0.2",
     "pinecone>=7.3.0",

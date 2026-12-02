@@ -50,3 +50,5 @@ Thumbs.db
 
 .env
 vertex_ai_service_account_key.json
+# Local logs
+logs/

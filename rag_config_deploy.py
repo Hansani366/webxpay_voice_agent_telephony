@@ -18,27 +18,24 @@ class RAGConfig:
 
     namespace: str = "test_name"
 
-    # Model Configuration
-    model_name: str = "gemini-2.5-flash"
-    model_provider: str = "google_genai"
-
     # Embedding Model Configuration
-    embedding_model_name: str = "gemini-embedding-001"
+    # Must be the same model the Pinecone index was built with
+    embedding_model_name: str = None
 
     # Pinecone Configuration
     pinecone_api_key: str = None
     pinecone_index: str = None
     google_api_key: str = None
 
-    # Text Splitting Configuration
-    chunk_size: int = 1000
-    chunk_overlap: int = 200
-
     # Retrieval Configuration
-    top_k: int = 4
+    top_k: int = None
 
     def __post_init__(self):
         """Initialize configuration from environment variables"""
+        self.embedding_model_name = os.environ.get(
+            "EMBEDDING_MODEL", "gemini-embedding-001"
+        )
+        self.top_k = int(os.environ.get("RAG_TOP_K", "4"))
         self.pinecone_api_key = os.environ.get("PINECONE_API_KEY")
         self.pinecone_index = os.environ.get("PINECONE_INDEX")
         self.google_api_key = os.environ.get("GOOGLE_API_KEY")
