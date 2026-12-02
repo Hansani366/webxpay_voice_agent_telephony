@@ -20,7 +20,7 @@ def env(name: str, default: str | None = None) -> str | None:
 
 # ---------- Worker / LiveKit ----------
 # Must match the agent name in the LiveKit SIP dispatch rule
-AI_AGENT_NAME = env("AI_AGENT_NAME", "hutch-webxpay-english-ai-agent")
+AI_AGENT_NAME = env("AI_AGENT_NAME", "hutch-webxpay-final-english-ai-agent")
 PORT = int(env("PORT", "8081"))
 
 # ---------- Gemini Live (Vertex AI) ----------

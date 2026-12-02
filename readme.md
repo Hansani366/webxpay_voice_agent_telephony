@@ -66,11 +66,11 @@ at `vertex_ai_service_account_key.json`.
 - PBX MCP server: `https://hutch.cybergate.lk:9443/ucp/v2/mcp` (`is_office_open`, `transfer_call`). Today `is_office_open` says the office is closed (no hours configured), so the agent creates callback requests instead of transferring until office hours are set on the PBX
 - WebxPay Platform API: `https://platform-webxpay.cyber.lk` (agent service account)
 - Langfuse: `http://dialog-ai-connect-cluster.cyber.lk:3000`
-- Deploy folder on the host: `/opt/voice-ai-agents/hutch_webxpay_english_ai_agent`
+- Deploy folder on the host: `/opt/voice-ai-agents/hutch_webxpay_final_english_ai_agent`
 
 | Agent name (dispatch rule) | Transfer extension |
 | --- | --- |
-| `hutch-webxpay-english-ai-agent` | `TRANSFER_EXTENSION` (default `923`) |
+| `hutch-webxpay-final-english-ai-agent` | `TRANSFER_EXTENSION` (default `923`) |
 
 The `logs/` folder on the host receives fallback writes when the API is down.
 The container runs as UID 10001, so that folder must be writable by it.
@@ -84,7 +84,7 @@ self-hosted LiveKit server and is deployed by hand. The full steps are in
 1. **Code**: push to `main`.
 2. **Deploy the agent** on the LiveKit server (commands below).
 3. **LiveKit SIP service**: running, with SIP (5060) and RTP ports open to the Hutch PBX.
-4. **LiveKit inbound trunk and dispatch rule**: the dispatch rule's `agentName` must be `hutch-webxpay-english-ai-agent`.
+4. **LiveKit inbound trunk and dispatch rule**: the dispatch rule's `agentName` must be `hutch-webxpay-final-english-ai-agent`.
 5. **Hutch MPBX SIP user**: sends calls to LiveKit's SIP address.
 6. **Hutch MPBX call flow and number**: routes the WebxPay number to that SIP user. Set the transfer extension, office hours and the MCP API key.
 7. **Test**: call the number.
@@ -94,8 +94,8 @@ self-hosted LiveKit server and is deployed by hand. The full steps are in
 ```bash
 sudo ss -ltnp | grep 8021                  # no output = port free
 sudo mkdir -p /opt/voice-ai-agents && cd /opt/voice-ai-agents
-sudo git clone https://github.com/ChanakaDev/GITLAB___hutch_mpbx_cybergate_support_voice_ai_agent.git hutch_webxpay_english_ai_agent
-sudo chown -R $USER: hutch_webxpay_english_ai_agent && cd hutch_webxpay_english_ai_agent
+sudo git clone https://github.com/ChanakaDev/GITLAB___hutch_mpbx_cybergate_support_voice_ai_agent.git hutch_webxpay_final_english_ai_agent
+sudo chown -R $USER: hutch_webxpay_final_english_ai_agent && cd hutch_webxpay_final_english_ai_agent
 cp sample.env .env                         # then fill in the real values
 # copy the Vertex AI key here as vertex_ai_service_account_key.json
 mkdir -p logs && sudo chown 10001 logs vertex_ai_service_account_key.json
@@ -109,4 +109,4 @@ cannot clone into a folder that is not empty.
 To update: `git pull && docker compose up -d --build`.
 
 Before you turn on `GEMINI_PROACTIVE_AUDIO` or `GEMINI_AFFECTIVE_DIALOG`, check that the model accepts them:
-`docker exec hutch-webxpay-english-ai-agent uv run python -m webxpay_agent.check_live`
+`docker exec hutch-webxpay-final-english-ai-agent uv run python -m webxpay_agent.check_live`

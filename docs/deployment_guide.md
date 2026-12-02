@@ -24,8 +24,8 @@ How to make the WebxPay voice agent answer calls, from code to a test call.
 4. Get the code:
    ```bash
    sudo mkdir -p /opt/voice-ai-agents && cd /opt/voice-ai-agents
-   sudo git clone <repo-url> hutch_webxpay_english_ai_agent
-   sudo chown -R $USER: hutch_webxpay_english_ai_agent && cd hutch_webxpay_english_ai_agent
+   sudo git clone <repo-url> hutch_webxpay_final_english_ai_agent
+   sudo chown -R $USER: hutch_webxpay_final_english_ai_agent && cd hutch_webxpay_final_english_ai_agent
    ```
 5. Add the secret files:
    - Run `cp sample.env .env` and fill in the real values. Set `PORT` to the free port.
@@ -51,7 +51,7 @@ How to make the WebxPay voice agent answer calls, from code to a test call.
 ## 4. SIP inbound trunk and dispatch rule in LiveKit
 
 - Create an inbound trunk with the WebxPay number. Allow the Hutch PBX by IP address or by username and password.
-- Create a dispatch rule with `agentName` set to `hutch-webxpay-english-ai-agent`. It must match `AI_AGENT_NAME` in `.env`.
+- Create a dispatch rule with `agentName` set to `hutch-webxpay-final-english-ai-agent`. It must match `AI_AGENT_NAME` in `.env`.
 
 ## 5. SIP user in Hutch MPBX
 
@@ -74,7 +74,7 @@ How to make the WebxPay voice agent answer calls, from code to a test call.
 ## Update
 
 ```bash
-cd /opt/voice-ai-agents/hutch_webxpay_english_ai_agent
+cd /opt/voice-ai-agents/hutch_webxpay_final_english_ai_agent
 git pull && docker compose up -d --build
 ```
 
@@ -84,6 +84,6 @@ git pull && docker compose up -d --build
 - If the GitHub repo is private, `git clone` on the server needs a GitHub token or a deploy key.
 - To turn on `GEMINI_PROACTIVE_AUDIO` or `GEMINI_AFFECTIVE_DIALOG`, first check that the model accepts them:
   ```bash
-  docker exec hutch-webxpay-english-ai-agent uv run python -m webxpay_agent.check_live
+  docker exec hutch-webxpay-final-english-ai-agent uv run python -m webxpay_agent.check_live
   ```
   Set an option to `true` only if it prints OK.

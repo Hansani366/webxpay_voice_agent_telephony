@@ -1,7 +1,7 @@
 """Check which Gemini Live options the configured model accepts.
 
 Run where the Vertex service account key is (the server):
-    docker exec hutch-webxpay-english-ai-agent uv run python -m webxpay_agent.check_live
+    docker exec hutch-webxpay-final-english-ai-agent uv run python -m webxpay_agent.check_live
 
 It opens one short text-only session per option (a few tokens each) and prints
 OK or FAILED. Turn on GEMINI_PROACTIVE_AUDIO / GEMINI_AFFECTIVE_DIALOG only for
