@@ -1,103 +1,78 @@
-# Local Testing
-- uv venv --python 3.11
-- source .venv/bin/activate
-- uv sync
-- uv run agent.py start
+# WebxPay English Voice AI Agent
 
-# Live Testing
-- Call These Numbers to Test the Voice AI Agents
-    - `072 753 2695` (Direct Call or Dialog UCP)
-    - `075 338 2100` (Whatsapp Call)
+A LiveKit voice agent that answers the WebxPay support line in English for the
+Hutch unified communication demo. It follows the WebxPay AI Voicebot Script in
+`webxpay_english_voice_ai_requirement.pdf`.
 
-# Platform Details
-- Hutch uc2
-    - Platform URL: `https://uc2.hutch.cybergate.lk/portal/reports/users-activity`
-    - Account: `Cybergate Demo (child of Admin)`
-    - Callflow: `Main_Menu`
-    - SIP users:
-        - 1st user: `SLT Support`
-            - `Chanka AI_Agent_SLT_Support`
-                - Name: `AI_Agent_SLT_Support - LVKit Cloud - Inbound`
-                - SIP URI: `sip:slt-support-ai-agent@dialog-ai-connect-cluster.cyber.lk`
+## What the caller can do
 
-        - 2nd user: `SLT Enterprise`
-            - `Chanka AI_Agent_SLT_Enterprise`
-                - Name: `AI_Agent_SLT_Enterprise - LVKit Cloud - Inbound`
-                - SIP URI: `sip:slt-enterprise-ai-agent@dialog-ai-connect-cluster.cyber.lk`
+| Intent | What the agent does |
+| --- | --- |
+| Merchant support | Verifies the caller by Merchant ID or registered mobile number |
+| Settlement status | Looks up a settlement by invoice reference or date; transfers to the settlement team if not found |
+| Transaction status | Looks up a payment by transaction reference, customer payment reference or order ID |
+| Refund status | Looks up a refund by transaction or refund reference |
+| Sales enquiry / onboarding | Explains onboarding and records a sales lead |
+| Technical support | Searches the WebxPay knowledge base; opens a ticket and transfers if the problem persists |
+| Pricing | Records a pricing lead for a customised quotation (never quotes rates) |
+| Working hours | Explains support hours; checks `is_office_open` on request; offers a support request |
+| Human agent | Saves a conversation summary as a case, then transfers the call |
+| Silence | Asks "Are you still there?" after `SILENCE_TIMEOUT_S`, ends the call after a second silence |
 
-        - 4th user: `Fintech`
-            - `Chanka AI_Agent_FinTech`
-                - Name: `AI_Agent_FinTech - LVKit Cloud - Inbound`
-                - SIP URI: `sip:fintech-support-ai-agent@dialog-ai-connect-cluster.cyber.lk`
-            
-        <!-- - 5th user: `Cybergate`
-            - `Chanka AI_Agent_Cybergate`
-                - Name: `AI_Agent_Cybergate - LVKit Cloud - Inbound`
-                - SIP URI: `sip:hutch-oc-ai-agent@aikit.hutch.cybergate.lk` -->
+Settlement, transaction and refund details are given only after verification,
+and only for the verified merchant's own records.
 
-        - 5th user: `CFC Pharmacy > Livekit Cloud AI Agent`
-            - `Chanka AI_Agent_CFC_Managed_Cloud`
-                - Name: `AI_Agent_CFC_Managed_Cloud_Dialog LVKit - Inbound`
-                - SIP URI: `sip:94765662455@3pac6kyvtzh.sip.livekit.cloud` 
-            
-        - 6th user: `CFC Pharmacy`
-            - `Chanka AI_Agent_CFC_Diaog_OC`
-                - Name: `AI_Agent_CFG_Dialog LVKit - Inbound`
-                - SIP URI: `sip:dialog-oc-ai-agent@uc13.hutch.cybergate.lk:5062`
+## Local run
 
-        - 9th user: `Hutch Enterprise`
-            - `Chanka AI_Agent_CG_Hutch_OC`
-                - Name: `AI_Agent_CG_Hutch LVKit - Inbound`
-                - SIP URI: `sip:hutch-oc-ai-agent@uc13.hutch.cybergate.lk:5062`
-            
-        - 3rd user: xxxxx
-        - 7th user: xxxxx
-        - 8th user: xxxxx
-        - 10th user: xxxxx
-        - 11th user: xxxxx
+```bash
+uv venv --python 3.11
+source .venv/bin/activate
+uv sync
+uv run agent.py download-files   # Silero VAD + turn-detector models
+uv run agent.py dev              # or: uv run agent.py start
+```
 
-- Dialog
-    - Platform URL: `https://dialog.cybergate.lk/portal/reports/users-activity`
-    - Account: not configured yet
-    - Callflow: not configured yet
-    - SIP users: not configured yet
+Copy `sample.env` to `.env` first, and put the Vertex AI service account JSON
+at `vertex_ai_service_account_key.json`.
 
-# Configuration Details
-- Dialog AI Agents
-    - Livekit Details
-        - LIVEKIT_URL: `wss://dialog-ai-connect-cluster.cyber.lk`
-        - LIVEKIT_API_KEY: hidden for security purposes
-        - LIVEKIT_API_SECRET: hidden for security purposes
+Check the mock data against the live platform (read-only):
 
-    - MCP Details
-        - MCP_SERVER_URL: not enabled yet
-        - MCP_API_KEY: not enabled yet
+```bash
+uv run parity_check.py
+```
 
-- Hutch AI Agents
-    - Livekit Details
-        - LIVEKIT_URL: `wss://aikit.hutch.cybergate.lk`
-        - LIVEKIT_API_KEY: hidden for security purposes
-        - LIVEKIT_API_SECRET: hidden for security purposes
+## Demo records
 
-    - MCP Details
-        - MCP_SERVER_URL: `https://uc2.hutch.cybergate.lk:9443/ucp/v2/mcp`
-        - MCP_API_KEY: hidden for security purposes
+| What | Value |
+| --- | --- |
+| Merchant ID | `WX10231` (Ceylon Craft Store), mobile `077 123 4567` |
+| Settlement | `INV-2026-0612`, or the date 12 June: LKR 245,860, processed 10:18 AM |
+| Transaction | `TXN78241` or customer ref `PAY99120`: successful, 2:43 PM today |
+| Refund | Verify as `WX10405` (mobile `071 234 5678`), then `TXN55190`: processed |
+| Suspended merchant | `WX11046` |
+| Technical issue | "I get a 401 error, invalid API key" |
 
-- SIP Trunk Details
-    - Refer to the SIP trunk configuration repo
+## Files
 
-| Agent Name (from Dispatch Rule) | Number (from Inbound Rule) | SIP URI | Extension |
-| --- | --- | --- | --- |
-| hutch-mpbx-cybergate-support-agent-demo | hutch-oc-ai-agent | `sip:hutch-oc-ai-agent@uc13.hutch.cybergate.lk:5062` | 9 |
-| dialog-mpbx-cfc-pharmacy-agent-demo | dialog-oc-ai-agent | `sip:dialog-oc-ai-agent@uc13.hutch.cybergate.lk:5062` | 6 |
+| File | Purpose |
+| --- | --- |
+| `agent.py` | Worker entrypoint, local tools, silence watchdog, Langfuse tracing |
+| `webxpay_system_prompt.py` | The script as system-prompt sections |
+| `webxpay_client.py` | WebxPay Platform API client (`/api/agent/*`) with mock fallback |
+| `data/*.json` | Mock data used when `WEBXPAY_API_URL` is unset, mode is `off`/`shadow`, or the API fails |
+| `parity_check.py` | Compares `data/` with the live API |
 
-# Important Details
-- Dialog AI Agents
-    - `SLT Support`
-    - `SLT Enterprise`
-    - `Fintech`
+## Platform details
 
-- Hutch AI Agents
-    - `Cybergate`
-    - `CFC Pharmacy`
-    - `Hutch Enterprise`
+- LiveKit: `wss://aikit.hutch.cybergate.lk`
+- PBX MCP server: `https://hutch.cybergate.lk:9443/ucp/v2/mcp` (`is_office_open`, `transfer_call`, `hangup_call`)
+- WebxPay Platform API: `https://platform-webxpay.cyber.lk` (agent service account)
+- Langfuse: `http://dialog-ai-connect-cluster.cyber.lk:3000`
+- Deploy folder on the host: `/opt/voice-ai-agents/hutch_webxpay_english_ai_agent`
+
+| Agent name (dispatch rule) | Transfer extension |
+| --- | --- |
+| `hutch-webxpay-english-ai-agent` | `TRANSFER_EXTENSION` (default `923`) |
+
+The `logs/` folder on the host receives fallback writes when the API is down.
+The container runs as UID 10001, so that folder must be writable by it.
