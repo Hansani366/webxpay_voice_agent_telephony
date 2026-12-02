@@ -94,7 +94,7 @@ self-hosted LiveKit server and is deployed by hand. The full steps are in
 ```bash
 sudo ss -ltnp | grep 8021                  # no output = port free
 sudo mkdir -p /opt/voice-ai-agents && cd /opt/voice-ai-agents
-sudo git clone https://github.com/ChanakaDev/GITLAB___hutch_mpbx_cybergate_support_voice_ai_agent.git hutch_webxpay_final_english_ai_agent
+sudo git clone https://github.com/ChanakaDev/Pra_internship_webxpay_voice_ai.git hutch_webxpay_final_english_ai_agent
 sudo chown -R $USER: hutch_webxpay_final_english_ai_agent && cd hutch_webxpay_final_english_ai_agent
 cp sample.env .env                         # then fill in the real values
 # copy the Vertex AI key here as vertex_ai_service_account_key.json
