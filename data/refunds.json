@@ -1,0 +1,15 @@
+{
+  "refunds": [
+    {
+      "refund_ref": "RFD3312",
+      "transaction_ref": "TXN55190",
+      "order_id": "ORD-84330",
+      "merchant_id": "WX10405",
+      "amount_lkr": 8900,
+      "status": "processed",
+      "processed_date": "2026-07-18",
+      "rrn": "507218843012",
+      "expected_days_speech": "between three and seven business days"
+    }
+  ]
+}

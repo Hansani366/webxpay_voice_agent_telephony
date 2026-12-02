@@ -1,0 +1,64 @@
+{
+  "settlements": [
+    {
+      "invoice_ref": "INV-2026-0612",
+      "merchant_id": "WX10231",
+      "settlement_date": "2026-06-12",
+      "processed_time": "10:18 AM",
+      "amount_lkr": 245860,
+      "amount_speech": "two hundred and forty-five thousand, eight hundred and sixty rupees",
+      "bank": "Commercial Bank of Ceylon",
+      "status": "processed",
+      "delay_reason": "",
+      "delay_reason_speech": ""
+    },
+    {
+      "invoice_ref": "INV-2026-0701",
+      "merchant_id": "WX10618",
+      "settlement_date": "2026-07-01",
+      "processed_time": "10:05 AM",
+      "amount_lkr": 386500,
+      "amount_speech": "three hundred and eighty-six thousand, five hundred rupees",
+      "bank": "Bank of Ceylon",
+      "status": "processed",
+      "delay_reason": "",
+      "delay_reason_speech": ""
+    },
+    {
+      "invoice_ref": "INV-2026-0705",
+      "merchant_id": "WX10774",
+      "settlement_date": "2026-07-05",
+      "processed_time": "2:12 PM",
+      "amount_lkr": 92750,
+      "amount_speech": "ninety-two thousand, seven hundred and fifty rupees",
+      "bank": "Seylan Bank",
+      "status": "processed",
+      "delay_reason": "",
+      "delay_reason_speech": ""
+    },
+    {
+      "invoice_ref": "INV-2026-0710",
+      "merchant_id": "WX10820",
+      "settlement_date": "2026-07-10",
+      "processed_time": "10:48 AM",
+      "amount_lkr": 158900,
+      "amount_speech": "one hundred and fifty-eight thousand, nine hundred rupees",
+      "bank": "NDB Bank",
+      "status": "processed",
+      "delay_reason": "",
+      "delay_reason_speech": ""
+    },
+    {
+      "invoice_ref": "INV-2026-0715",
+      "merchant_id": "WX10993",
+      "settlement_date": "2026-07-15",
+      "processed_time": "9:20 AM",
+      "amount_lkr": 67400,
+      "amount_speech": "sixty-seven thousand, four hundred rupees",
+      "bank": "Commercial Bank of Ceylon",
+      "status": "processed",
+      "delay_reason": "",
+      "delay_reason_speech": ""
+    }
+  ]
+}

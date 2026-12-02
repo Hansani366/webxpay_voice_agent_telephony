@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A LiveKit Agents voice AI worker ("Cyra") that answers inbound SIP phone calls for Cybergate Services / Cyber Academy in Sinhala, Tamil, or English. Calls arrive from the Hutch/Dialog cloud PBX over SIP trunks into a self-hosted LiveKit server; a LiveKit dispatch rule routes them to this worker by its `agent_name` (`hutch-mpbx-cybergate-support-agent-demo`, set at the top of `agent.py`). The README's table maps agent names to SIP URIs and PBX extensions.
+A LiveKit Agents voice AI worker, the "WebxPay Virtual Assistant", that answers inbound SIP calls for WebxPay (a payment gateway) in **English only**. It implements the script in `webxpay_english_voice_ai_requirement.pdf`. Calls arrive from the Hutch cloud PBX over SIP into a self-hosted LiveKit server (`wss://aikit.hutch.cybergate.lk`); a dispatch rule routes them to this worker by `agent_name` (`AI_AGENT_NAME`, default `hutch-webxpay-english-ai-agent`).
 
 ## Commands
 
@@ -14,26 +14,27 @@ source .venv/bin/activate
 uv sync
 uv run agent.py download-files   # pre-fetch Silero VAD / turn-detector models
 uv run agent.py start            # production-mode worker (what the Docker image runs)
-uv run agent.py dev              # LiveKit CLI dev mode with hot reload
+uv run agent.py dev              # dev mode with hot reload
+uv run parity_check.py           # read-only: compare data/*.json with the live WebxPay API
 ```
 
-There is no test suite or linter configured; the CI `test` stage is a placeholder `echo`.
+There is no test suite or linter; the CI `test` stage is a placeholder `echo`.
 
-All configuration comes from `.env` (copy `sample.env`): agent name, Gemini model/voice/temperature, GCP project/location, embedding model, RAG `top_k`, keys and URLs. Keep tunables there rather than hard-coding them; `agent.py` and `rag_config_deploy.py` read them with `os.getenv` defaults. Any new variable must also be added to `sample.env` and the CI `ENV_CONTENT` variable. `GOOGLE_APPLICATION_CREDENTIALS` must point to a Vertex AI service account JSON (`vertex_ai_service_account_key.json`, gitignored).
+All configuration comes from `.env` (copy `sample.env`). Tunables are read with `_env()` defaults in `agent.py` / `webxpay_client.py`; any new variable must also be added to `sample.env` and the CI `ENV_CONTENT` variable. The production `.env` uses `VERTEX_PROJECT`/`VERTEX_LOCATION` (not `GOOGLE_CLOUD_*`) and quoted `LANGFUSE_*` values — `_env()` strips quotes. `GOOGLE_APPLICATION_CREDENTIALS` must point to a Vertex AI service account JSON (gitignored).
 
 ## Architecture
 
-- **`agent.py`** — the whole runtime. `entrypoint()`:
-  1. Connects to the room and reads SIP participant attributes (`sip.callID`, `sip.callIDFull`, `sip.p_cid`).
-  2. Creates an `mcp.MCPServerHTTP` client to the PBX's MCP server (`MCP_SERVER_URL`), passing `p_cid` as the `call_id` header plus `X-API-Key`. The call-control tools (`is_office_open`, `lookup_contact`, `check_user_availability`, `transfer_call`, `hangup_call`) are **served by the PBX MCP server, not defined in this repo** — `call_id` is how the PBX knows which live call to transfer/hang up.
-  3. Starts an `AgentSession` with `google.realtime.RealtimeModel` (Gemini Live, default `gemini-3.8-live`) via **Vertex AI**, Silero VAD, the local multilingual turn detector, and LiveKit BVC noise cancellation, then triggers the opening greeting. With 3.8 models the plugin makes tool calls **non-blocking** by default (the model may keep talking while a tool runs).
-- **`cybergate_support_system_prompt_with_rag.py`** — the system prompt as separate string sections (`persona`, `office_hours`, `conversational_rules_with_tool_calls`, `available_tools`, …) that `agent.py` imports and joins. Behavior changes (greeting, transfer extension `923`, hangup flow) are mostly edits here. The `available_tools` section must stay in sync with what the MCP server actually exposes.
-- **`retrieval_tool_deploy.py` / `rag_config_deploy.py`** — Pinecone + Gemini-embedding retrieval (LangChain). `agent.py` exposes it to the model as the local `search_knowledge_base` function tool (alongside the MCP tools); the blocking Pinecone call runs via `asyncio.to_thread` so it doesn't stall the audio loop. The `namespace` argument is a `Literal` of the Pinecone namespaces (`cybergate`, `cyber_academy`) — adding a namespace means updating that `Literal`, the `pinecone_namespace_mapping` prompt section, and the index itself. `RAGConfig` is built at import, so `PINECONE_API_KEY`, `PINECONE_INDEX`, and `GOOGLE_API_KEY` must be set or the worker fails to start.
+- **`agent.py`** — the runtime. `entrypoint()` waits for the SIP participant, reads `sip.callID` / `sip.phoneNumber` / `sip.p_cid`, sets up Langfuse tracing (OTLP to `LANGFUSE_BASE_URL/api/public/otel`), starts the `WebxPayClient`, connects the PBX MCP server (`call_id: p_cid` header + `X-API-Key`), and starts an `AgentSession` with Gemini Live via Vertex AI, Silero VAD, the multilingual turn detector, and BVCTelephony noise cancellation. `WebxPayAgent` holds the local tools; per-call state (verified merchant, cases opened, ending reason) lives in `CallState`. A shutdown callback posts the call record. The silence watchdog uses `user_away_timeout` + `user_state_changed`: first "away" re-prompts and calls `session.reset_away_timer()`, second says goodbye and deletes the room (which hangs up the SIP leg).
+- **MCP tools** (`is_office_open`, `transfer_call`, `hangup_call`, …) are **served by the PBX MCP server, not defined here**. Transfers go through `prepare_handoff` (saves the summary as a case and returns the extension from `TRANSFER_EXTENSION[_TEAM]`) then `transfer_call`.
+- **`webxpay_system_prompt.py`** — the script as prompt sections joined by `build_system_prompt()`. Greeting, wording per intent, and the end-of-call line are here. Keep `available_tools` in sync with `WebxPayAgent` and the MCP server.
+- **`webxpay_client.py`** — WebxPay Platform API client. Agent service account: `POST /api/auth/login` → bearer token; reads `GET /api/agent/snapshot/{merchants,kb}` (cached 60s) and `POST /api/agent/lookup/{merchant,settlement,transaction,refund,chargeback,case}` (bodies: `merchant_id` or `mobile`; `invoice_ref`; `ref`); writes `POST /api/agent/{cases,leads,calls}` (`cases`/`leads` need an `idempotency_key`; `case_ref` is generated client-side). `WEBXPAY_API_MODE` = `off` (mock only) / `shadow` (mock + background API diff log) / `on` (API, falling back to `data/*.json` for reads and `logs/*.jsonl` for writes). Unset `WEBXPAY_API_URL` = mock only.
+- **Important:** the platform's lookups are **not scoped by `merchant_id`** — they return any merchant's record. `WebxPayClient.lookup(..., owner_merchant_id=...)` enforces ownership; every account-data tool must pass it.
+- The knowledge base is the platform's KB snapshot (articles with `keywords` + `answer_speech`), matched by keyword score in `search_articles()`. There is no vector store.
 
 ## Dependencies
 
-`pyproject.toml` + `uv.lock` are the only dependency sources (Docker uses `uv sync --locked`); change deps with `uv add`/`uv lock`. Python ≥3.11 (local 3.11, Docker 3.13; 3.14 fails — `livekit-blingfire` has no wheel). LiveKit Agents is 1.9.x; `gemini-3.8-live` requires `livekit-plugins-google` ≥1.8.5. `turn_detection=` and `room_input_options=` are deprecated in 1.9 (still work until 2.0); the replacement `livekit.agents.inference.TurnDetector` may assume LiveKit Cloud, and this deployment is self-hosted.
+`pyproject.toml` + `uv.lock` are the only dependency sources (Docker uses `uv sync --locked`); change deps with `uv add`/`uv remove`. Python ≥3.11 (local 3.11, Docker 3.13; 3.14 fails — `livekit-blingfire` has no wheel). LiveKit Agents 1.9.x; `gemini-3.8-live` needs `livekit-plugins-google` ≥1.8.5. With 3.8 models tool calls are non-blocking by default. `turn_detection=` is deprecated in 1.9 (works until 2.0); the replacement may assume LiveKit Cloud, and this deployment is self-hosted.
 
 ## Deployment
 
-GitLab CI (`.gitlab-ci.yml`): builds the Docker image tagged with the short commit SHA, pushes to the private Harbor registry, then SSHes to the host, writes `.env` and the service-account JSON from CI variables (`ENV_CONTENT`, `SERVICE_JSON_CONTENT`), and runs `docker compose up -d --force-recreate` (host networking). Image/container names and `ai_agent_name` in `agent.py` share the same identifier — change them together when cloning this repo for a new agent.
+GitLab CI (`.gitlab-ci.yml`) builds the image tagged with the short commit SHA, pushes to Harbor, then SSHes to the host, writes `.env` and the service-account JSON from CI variables (`ENV_CONTENT`, `SERVICE_JSON_CONTENT`) into `/opt/voice-ai-agents/hutch_webxpay_english_ai_agent`, and runs `docker compose up -d --force-recreate` (host networking, so `PORT` must be unique per agent on the host). Image/container names, the Harbor project, and `AI_AGENT_NAME` share the identifier `hutch-webxpay-english-ai-agent` — change them together.

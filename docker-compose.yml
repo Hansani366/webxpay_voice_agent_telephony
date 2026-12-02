@@ -3,15 +3,17 @@ services:
   api:
     # Pulls the specific Docker image from your private GitLab Harbor registry.
     # Uses the ${IMAGE_TAG} environment variable to dynamically select the version.
-    image: gitlab-docker-harbor-node2.cybergate.lk/hutch-mpbx-cybergate-support-agent-demo/hutch-mpbx-cybergate-support-agent-demo:${IMAGE_TAG}
+    image: gitlab-docker-harbor-node2.cybergate.lk/hutch-webxpay-english-ai-agent/hutch-webxpay-english-ai-agent:${IMAGE_TAG}
 
     environment:
       - GOOGLE_APPLICATION_CREDENTIALS=/app/vertex_ai_service_account_key.json
     volumes:
       - ./vertex_ai_service_account_key.json:/app/vertex_ai_service_account_key.json:ro
+      # Fallback writes (cases, leads, call records) when the WebxPay API is unreachable
+      - ./logs:/app/logs
 
     # Assigns a static name to the container for easier reference (e.g., in logs or CLI commands)
-    container_name: hutch-mpbx-cybergate-support-agent-demo
+    container_name: hutch-webxpay-english-ai-agent
     
     network_mode: host
     

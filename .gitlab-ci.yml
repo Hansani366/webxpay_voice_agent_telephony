@@ -5,21 +5,21 @@ variables:
   # CONFIGURATION VARIABLES
   # -------------------------------------
   # Sets the specific name for the application image being built
-  IMAGE_NAME: hutch-mpbx-cybergate-support-agent-demo
+  IMAGE_NAME: hutch-webxpay-english-ai-agent
   # Uses the short Git commit hash (GitLab built-in variable) to tag the image version
   IMAGE_TAG: $CI_COMMIT_SHORT_SHA
 
   # The hostname of the private container registry
   REGISTRY_HOST: "gitlab-docker-harbor-node2.cybergate.lk"
   # The project path/namespace within the registry
-  REGISTRY_PROJECT: "hutch-mpbx-cybergate-support-agent-demo"
+  REGISTRY_PROJECT: "hutch-webxpay-english-ai-agent"
 
   # The username for the remote deployment server
   DEPLOY_USER: "ubuntu"
   # The IP address of the remote deployment server
   DEPLOY_HOST: "dialog-ai-connect-cluster.cyber.lk"
   # The absolute path to the application directory on the remote server
-  DEPLOY_DIR: "/opt/voice-ai-agents/hutch_mpbx_cybergate_support_voice_ai_agent"
+  DEPLOY_DIR: "/opt/voice-ai-agents/hutch_webxpay_english_ai_agent"
 
 stages:
   # Defines the sequential order of pipeline stages
