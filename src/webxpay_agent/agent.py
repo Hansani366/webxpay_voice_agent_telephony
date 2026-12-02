@@ -1,172 +1,21 @@
-########################################
-# WebxPay English Voice AI Agent
-########################################
+"""The WebxPay agent: its local tools and per-call state."""
+
 import asyncio
-import base64
 import functools
 import logging
-import os
 from dataclasses import dataclass, field
 from typing import Literal
 
-from dotenv import load_dotenv
+from livekit.agents import Agent, JobContext, RunContext, function_tool
 
-load_dotenv(".env")
+from . import config
+from .client import WebxPayClient, WebxPayUnavailable
+from .pbx import PbxMCPServer, office_is_open
+from .prompts import build_system_prompt
 
-
-def _env(name: str, default: str | None = None) -> str | None:
-    value = os.getenv(name, default)
-    # docker compose may keep the quotes from KEY="value" lines
-    return value.strip().strip('"').strip("'") if value else value
-
-
-########################################
-# AI AGENT CONFIGURATION (from .env, see sample.env)
-########################################
-# Must match the agent name in the LiveKit SIP dispatch rule
-ai_agent_name = _env("AI_AGENT_NAME", "hutch-webxpay-english-ai-agent")
-
-llm_model = _env("GEMINI_MODEL", "gemini-3.8-live")
-llm_voice = _env("GEMINI_VOICE", "Kore")
-llm_temperature = float(_env("GEMINI_TEMPERATURE", "0.6"))
-# Leave unset to use the plugin's default Live API version
-llm_api_version = _env("GEMINI_API_VERSION") or None
-
-gcp_project = _env("VERTEX_PROJECT") or _env("GOOGLE_CLOUD_PROJECT", "webxpay-new")
-gcp_location = _env("VERTEX_LOCATION") or _env("GOOGLE_CLOUD_LOCATION", "us-central1")
-
-# PBX extensions for each WebxPay team. All default to TRANSFER_EXTENSION.
-default_extension = _env("TRANSFER_EXTENSION", "923")
-team_extensions = {
-    "support": _env("TRANSFER_EXTENSION_SUPPORT") or default_extension,
-    "settlement": _env("TRANSFER_EXTENSION_SETTLEMENT") or default_extension,
-    "technical": _env("TRANSFER_EXTENSION_TECHNICAL") or default_extension,
-    "sales": _env("TRANSFER_EXTENSION_SALES") or default_extension,
-}
-
-# Seconds of caller silence before "Are you still there?". A second silence ends the call.
-silence_timeout_s = float(_env("SILENCE_TIMEOUT_S", "5"))
-
-# LiveKit core agent imports
-from livekit import agents  # noqa: E402
-from livekit.agents import (  # noqa: E402
-    Agent,
-    AgentSession,
-    JobContext,
-    RunContext,
-    function_tool,
-    mcp,
-    room_io,
-)
-from livekit.agents.voice.events import UserStateChangedEvent  # noqa: E402
-from livekit.plugins import google, noise_cancellation, silero  # noqa: E402
-from livekit.plugins.turn_detector.multilingual import MultilingualModel  # noqa: E402
-
-from webxpay_client import WebxPayClient, WebxPayUnavailable  # noqa: E402
-from webxpay_system_prompt import build_system_prompt  # noqa: E402
-
-########################################
-# Logging
-########################################
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(ai_agent_name)
-for noisy in ("websockets", "websockets.client", "websockets.server", "httpx", "httpcore"):
-    logging.getLogger(noisy).setLevel(logging.WARNING)
+logger = logging.getLogger(config.AI_AGENT_NAME)
 
 agent_system_prompt = build_system_prompt()
-
-# Fail at worker start (not mid-call) if the WebxPay API settings are missing
-WebxPayClient()
-
-initial_greeting_prompt = (
-    "Greet the caller now with the exact Welcome Greeting from the Call Flow."
-)
-silence_reprompt = (
-    "The caller has been silent. Say exactly: "
-    "\"I'm sorry, I didn't hear you. Are you still there?\""
-)
-silence_goodbye = (
-    "The caller is still silent. Say exactly: \"I haven't heard from you, so I'll end "
-    "the call now. Thank you for calling WebxPay. Have a wonderful day.\" "
-    "Do not call any tools."
-)
-
-vad_model = silero.VAD.load()
-
-
-########################################
-# PBX MCP SERVER
-########################################
-class PbxMCPServer(mcp.MCPServerHTTP):
-    """The Hutch PBX MCP server lists some tools twice (transfer_call, hangup_call,
-    is_office_open, ...). LiveKit refuses duplicate tool names, so keep the first
-    copy of each. Only `is_office_open` is given to the model (allowed_tools);
-    transfers are made by the local transfer_to_team tool through call_tool()."""
-
-    async def _list_raw_tools(self):
-        tools = await super()._list_raw_tools()
-        seen: set[str] = set()
-        unique = []
-        for tool in tools:
-            if tool.name not in seen:
-                seen.add(tool.name)
-                unique.append(tool)
-        return unique
-
-    async def call_tool(self, name: str, arguments: dict) -> tuple[bool, str]:
-        """Call a PBX tool from code. Returns (ok, text)."""
-        if not self.initialized:
-            await self.initialize()
-        result = await self._call_tool(name, arguments)
-        text = " ".join(getattr(c, "text", "") for c in result.content).strip()
-        return not result.is_error, text
-
-
-async def office_is_open(pbx: PbxMCPServer | None) -> bool | None:
-    """True/False from the PBX, or None if it could not be checked."""
-    if pbx is None:
-        return None
-    try:
-        ok, text = await asyncio.wait_for(pbx.call_tool("is_office_open", {}), timeout=5)
-    except Exception as e:  # noqa: BLE001
-        logger.warning("is_office_open failed: %s", e)
-        return None
-    if not ok:
-        logger.warning("is_office_open returned an error: %s", text)
-        return None
-    lowered = text.lower()
-    return not ("closed" in lowered or "not open" in lowered)
-
-
-########################################
-# LANGFUSE OBSERVABILITY (OpenTelemetry)
-########################################
-def setup_langfuse(session_id: str):
-    """Send LiveKit agent traces to Langfuse when the LANGFUSE_* keys are set."""
-    public_key = _env("LANGFUSE_PUBLIC_KEY")
-    secret_key = _env("LANGFUSE_SECRET_KEY")
-    base_url = _env("LANGFUSE_BASE_URL") or _env("LANGFUSE_HOST")
-    if not (public_key and secret_key and base_url):
-        return None
-
-    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
-    from opentelemetry.sdk.trace import TracerProvider
-    from opentelemetry.sdk.trace.export import BatchSpanProcessor
-
-    from livekit.agents.telemetry import set_tracer_provider
-
-    auth = base64.b64encode(f"{public_key}:{secret_key}".encode()).decode()
-    exporter = OTLPSpanExporter(
-        endpoint=f"{base_url.rstrip('/')}/api/public/otel/v1/traces",
-        headers={"Authorization": f"Basic {auth}"},
-    )
-    provider = TracerProvider()
-    provider.add_span_processor(BatchSpanProcessor(exporter))
-    set_tracer_provider(
-        provider,
-        metadata={"langfuse.session.id": session_id, "langfuse.trace.name": ai_agent_name},
-    )
-    return provider
 
 
 ########################################
@@ -454,7 +303,7 @@ class WebxPayAgent(Agent):
             return "failed: transfers are not available. Offer to create a support ticket."
         # Let the hold message finish before the caller leg moves
         await context.wait_for_playout()
-        extension = team_extensions[team]
+        extension = config.TEAM_EXTENSIONS[team]
         try:
             ok, text = await self.pbx.call_tool("transfer_call", {"destination number": extension})
         except Exception as e:  # noqa: BLE001
@@ -484,116 +333,3 @@ async def hang_up(job_ctx: JobContext, state: CallState) -> None:
     await asyncio.sleep(0.5)  # let the last audio frames reach the caller
     # Deleting the room disconnects the SIP participant, which hangs up the PBX leg
     await job_ctx.delete_room()
-
-
-########################################
-# MAIN ENTRYPOINT
-########################################
-async def entrypoint(ctx: JobContext):
-    logger.info("Starting agent session in room %s", ctx.room.name)
-    await ctx.connect()
-
-    participant = await ctx.wait_for_participant()
-    attrs = participant.attributes or {}
-    p_cid = attrs.get("sip.p_cid", "")
-    state = CallState(
-        call_id=attrs.get("sip.callID") or ctx.room.name,
-        caller=attrs.get("sip.phoneNumber", ""),
-    )
-    logger.info("Call %s from %s (p_cid=%s)", state.call_id, state.caller or "unknown", p_cid)
-
-    tracer_provider = setup_langfuse(session_id=state.call_id)
-
-    client = WebxPayClient()
-    await client.start()
-
-    # The PBX MCP server serves is_office_open and transfer_call.
-    # p_cid is how it knows which live call to act on.
-    pbx = None
-    if _env("MCP_SERVER_URL"):
-        pbx = PbxMCPServer(
-            url=_env("MCP_SERVER_URL"),
-            headers={"call_id": p_cid, "X-API-Key": _env("MCP_API_KEY") or ""},
-            allowed_tools=["is_office_open"],
-        )
-    else:
-        logger.warning("MCP_SERVER_URL is not set: transfer and office-hours tools are disabled")
-
-    async def on_shutdown(reason: str = "") -> None:
-        try:
-            await client.record_call(
-                call_id=state.call_id, caller=state.caller,
-                verified_merchant_id=state.verified_merchant_id,
-                cases=state.cases, ending=state.ending,
-            )
-        finally:
-            await client.aclose()
-            if tracer_provider:
-                tracer_provider.force_flush()
-
-    ctx.add_shutdown_callback(on_shutdown)
-
-    session = AgentSession(
-        llm=google.realtime.RealtimeModel(
-            model=llm_model,
-            voice=llm_voice,
-            temperature=llm_temperature,
-            vertexai=True,
-            project=gcp_project,
-            location=gcp_location,
-            **({"api_version": llm_api_version} if llm_api_version else {}),
-        ),
-        vad=vad_model,
-        turn_detection=MultilingualModel(),
-        user_away_timeout=silence_timeout_s,
-    )
-
-    # ---------- silence watchdog ----------
-    silent_prompts = 0
-
-    async def handle_silence() -> None:
-        nonlocal silent_prompts
-        if state.ending_in_progress:
-            return
-        silent_prompts += 1
-        if silent_prompts == 1:
-            await session.generate_reply(instructions=silence_reprompt)
-            # Leave "away" so a second silence fires the event again
-            session.reset_away_timer()
-        else:
-            state.ending = "no_response"
-            await session.generate_reply(instructions=silence_goodbye, tool_choice="none")
-            await hang_up(ctx, state)
-
-    @session.on("user_state_changed")
-    def _on_user_state(ev: UserStateChangedEvent) -> None:
-        nonlocal silent_prompts
-        if ev.new_state == "speaking":
-            silent_prompts = 0
-        elif ev.new_state == "away":
-            asyncio.create_task(handle_silence())
-
-    await session.start(
-        room=ctx.room,
-        agent=WebxPayAgent(client=client, state=state, job_ctx=ctx, pbx=pbx),
-        room_options=room_io.RoomOptions(
-            audio_input=room_io.AudioInputOptions(
-                noise_cancellation=noise_cancellation.BVCTelephony(),
-            ),
-        ),
-    )
-
-    await session.generate_reply(instructions=initial_greeting_prompt)
-
-
-########################################
-# WORKER
-########################################
-if __name__ == "__main__":
-    agents.cli.run_app(
-        agents.WorkerOptions(
-            entrypoint_fnc=entrypoint,
-            agent_name=ai_agent_name,
-            port=int(_env("PORT", "8081")),
-        )
-    )

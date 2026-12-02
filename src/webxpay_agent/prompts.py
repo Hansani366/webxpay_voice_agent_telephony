@@ -1,8 +1,9 @@
 """
 System prompt for the WebxPay English voice agent.
 
-Built from the WebxPay AI Voicebot Script (webxpay_english_voice_ai_requirement.pdf).
-Each section is a separate string; agent.py joins them with build_system_prompt().
+Built from the WebxPay AI Voicebot Script (docs/webxpay_english_voice_ai_requirement.pdf).
+Each section is a separate string, joined by build_system_prompt(). The lines the
+agent is told to say at fixed moments (greeting, silence) are at the end.
 Keep `available_tools` in sync with the local tools in agent.py and the tools
 the PBX MCP server exposes.
 """
@@ -215,3 +216,20 @@ guardrails = """
 
 def build_system_prompt() -> str:
     return "\n\n".join([persona, voice_style, call_flow, available_tools, guardrails])
+
+
+########################################
+# Fixed lines (sent with session.generate_reply)
+########################################
+initial_greeting_prompt = (
+    "Greet the caller now with the exact Welcome Greeting from the Call Flow."
+)
+silence_reprompt = (
+    "The caller has been silent. Say exactly: "
+    "\"I'm sorry, I didn't hear you. Are you still there?\""
+)
+silence_goodbye = (
+    "The caller is still silent. Say exactly: \"I haven't heard from you, so I'll end "
+    "the call now. Thank you for calling WebxPay. Have a wonderful day.\" "
+    "Do not call any tools."
+)

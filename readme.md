@@ -2,7 +2,7 @@
 
 A LiveKit voice agent that answers the WebxPay support line in English for the
 Hutch unified communication demo. It follows the WebxPay AI Voicebot Script in
-`webxpay_english_voice_ai_requirement.pdf`.
+`docs/webxpay_english_voice_ai_requirement.pdf`.
 
 ## What the caller can do
 
@@ -29,8 +29,8 @@ and only for the verified merchant's own records.
 uv venv --python 3.11
 source .venv/bin/activate
 uv sync
-uv run agent.py download-files   # Silero VAD + turn-detector models
-uv run agent.py dev              # or: uv run agent.py start
+uv run python -m webxpay_agent download-files   # Silero VAD + turn-detector models
+uv run python -m webxpay_agent dev              # or: start
 ```
 
 Copy `sample.env` to `.env` first, and put the Vertex AI service account JSON
@@ -51,9 +51,14 @@ at `vertex_ai_service_account_key.json`.
 
 | File | Purpose |
 | --- | --- |
-| `agent.py` | Worker entrypoint, local tools, silence watchdog, Langfuse tracing |
-| `webxpay_system_prompt.py` | The script as system-prompt sections |
-| `webxpay_client.py` | WebxPay Platform API client (`/api/agent/*`). All agent data comes from this API |
+| `src/webxpay_agent/main.py` | Worker entrypoint: call setup, Gemini Live session, silence watchdog |
+| `src/webxpay_agent/agent.py` | `WebxPayAgent`, its local tools, and per-call state |
+| `src/webxpay_agent/prompts.py` | The script as system-prompt sections, plus the greeting and silence lines |
+| `src/webxpay_agent/client.py` | WebxPay Platform API client (`/api/agent/*`). All agent data comes from this API |
+| `src/webxpay_agent/pbx.py` | PBX MCP server: office hours and call transfers |
+| `src/webxpay_agent/tracing.py` | Langfuse tracing over OpenTelemetry |
+| `src/webxpay_agent/config.py` | All settings from `.env` |
+| `docs/` | The requirement PDF and the Postman collections |
 
 ## Platform details
 
