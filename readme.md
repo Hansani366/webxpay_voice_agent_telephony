@@ -74,3 +74,26 @@ at `vertex_ai_service_account_key.json`.
 
 The `logs/` folder on the host receives fallback writes when the API is down.
 The container runs as UID 10001, so that folder must be writable by it.
+
+## Deploy on the server
+
+There is no CI/CD. Clone the repo on the server and build it there:
+
+```bash
+# The old CI deploy folder holds a .env and key file: move them out first,
+# because git cannot clone into a folder that is not empty.
+sudo mkdir -p /opt/voice-ai-agents && cd /opt/voice-ai-agents
+sudo git clone https://github.com/ChanakaDev/GITLAB___hutch_mpbx_cybergate_support_voice_ai_agent.git hutch_webxpay_english_ai_agent
+sudo chown -R $USER: hutch_webxpay_english_ai_agent && cd hutch_webxpay_english_ai_agent
+cp sample.env .env                         # then fill in the real values
+# copy the Vertex AI key here as vertex_ai_service_account_key.json
+sudo chown 10001 vertex_ai_service_account_key.json   # the container user must read it
+mkdir -p logs && sudo chown 10001 logs     # the container user must write here
+docker compose up -d --build
+docker compose logs -f                     # check the worker registered
+```
+
+To update: `git pull && docker compose up -d --build`.
+
+Before you turn on `GEMINI_PROACTIVE_AUDIO` or `GEMINI_AFFECTIVE_DIALOG`, check the model accepts them:
+`docker exec hutch-webxpay-english-ai-agent uv run python -m webxpay_agent.check_live`
