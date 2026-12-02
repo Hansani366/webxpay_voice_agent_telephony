@@ -1,0 +1,167 @@
+{
+  "info": {
+    "name": "WebxPay Platform API (agent)",
+    "description": "Agent service-account routes of the WebxPay Platform API.\n\n1. Open the collection > Variables and set `password` (WEBXPAY_API_PASSWORD from .env).\n2. Run `Auth > Login`. It saves the token in `token`.\n3. Run any other request. The token is sent automatically.\n\nRequests in `3. Writes` CREATE REAL RECORDS on the platform.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://platform-webxpay.cyber.lk" },
+    { "key": "email", "value": "agent@webxpay.lk" },
+    { "key": "password", "value": "" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('login ok', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "if (data.access_token) { pm.collectionVariables.set('token', data.access_token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Who am I",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
+        },
+        {
+          "name": "Health",
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/health" }
+        }
+      ]
+    },
+    {
+      "name": "2. Reads",
+      "item": [
+        { "name": "Snapshot - merchants", "request": { "method": "GET", "url": "{{baseUrl}}/api/agent/snapshot/merchants" } },
+        { "name": "Snapshot - technical KB", "request": { "method": "GET", "url": "{{baseUrl}}/api/agent/snapshot/kb" } },
+        { "name": "Snapshot - company info", "request": { "method": "GET", "url": "{{baseUrl}}/api/agent/snapshot/info" } },
+        {
+          "name": "Lookup merchant by ID",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"merchant_id\": \"WX10231\"\n}" },
+            "url": "{{baseUrl}}/api/agent/lookup/merchant"
+          }
+        },
+        {
+          "name": "Lookup merchant by mobile",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"mobile\": \"0771234567\"\n}" },
+            "url": "{{baseUrl}}/api/agent/lookup/merchant"
+          }
+        },
+        {
+          "name": "Lookup settlement",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"invoice_ref\": \"INV-2026-0612\"\n}" },
+            "url": "{{baseUrl}}/api/agent/lookup/settlement"
+          }
+        },
+        {
+          "name": "Lookup transaction",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"ref\": \"TXN78241\"\n}" },
+            "url": "{{baseUrl}}/api/agent/lookup/transaction"
+          }
+        },
+        {
+          "name": "Lookup refund",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"ref\": \"TXN55190\"\n}" },
+            "url": "{{baseUrl}}/api/agent/lookup/refund"
+          }
+        },
+        {
+          "name": "Lookup chargeback",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"ref\": \"\"\n}" },
+            "url": "{{baseUrl}}/api/agent/lookup/chargeback"
+          }
+        },
+        {
+          "name": "Lookup case",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"ref\": \"\"\n}" },
+            "url": "{{baseUrl}}/api/agent/lookup/case"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Writes (create real records)",
+      "item": [
+        {
+          "name": "Create case",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"idempotency_key\": \"{{$guid}}\",\n  \"case_ref\": \"CS{{$randomInt}}\",\n  \"merchant_id\": \"WX10231\",\n  \"category\": \"technical\",\n  \"description\": \"POSTMAN TEST - please ignore\",\n  \"assigned_team\": \"Technical\",\n  \"call_id\": \"postman-test\",\n  \"lang\": \"en\"\n}" },
+            "url": "{{baseUrl}}/api/agent/cases"
+          }
+        },
+        {
+          "name": "Create lead",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"idempotency_key\": \"{{$guid}}\",\n  \"kind\": \"onboarding\",\n  \"company_name\": \"POSTMAN TEST\",\n  \"contact_name\": \"Test User\",\n  \"email\": \"test@example.com\",\n  \"phone\": \"0770000000\",\n  \"business_type\": \"test\",\n  \"monthly_volume\": \"0\",\n  \"call_id\": \"postman-test\",\n  \"lang\": \"en\"\n}" },
+            "url": "{{baseUrl}}/api/agent/leads"
+          }
+        },
+        {
+          "name": "Save call record",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"call_id\": \"postman-test\",\n  \"caller\": \"0770000000\",\n  \"lang\": \"en\",\n  \"verified_merchant_id\": \"\",\n  \"cases\": [],\n  \"ending\": \"completed\"\n}" },
+            "url": "{{baseUrl}}/api/agent/calls"
+          }
+        },
+        {
+          "name": "Request period report",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"idempotency_key\": \"{{$guid}}\",\n  \"case_ref\": \"CS{{$randomInt}}\",\n  \"merchant_id\": \"WX10231\",\n  \"period_start\": \"2026-06-01\",\n  \"period_end\": \"2026-06-30\",\n  \"call_id\": \"postman-test\",\n  \"lang\": \"en\"\n}" },
+            "url": "{{baseUrl}}/api/agent/report-requests"
+          }
+        }
+      ]
+    }
+  ]
+}

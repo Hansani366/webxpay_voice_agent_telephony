@@ -1,0 +1,84 @@
+{
+  "info": {
+    "name": "PBX MCP Server (raw HTTP JSON-RPC)",
+    "description": "Raw JSON-RPC requests to the Hutch PBX MCP server (Streamable HTTP).\n\n1. Open the collection > Variables and set `apiKey` (MCP_API_KEY from .env).\n2. Run `1. initialize`. It saves the session ID in `sessionId`.\n3. Run the other requests. Responses come back as text/event-stream: look for the `data:` line with the same `id`.\n\nOnly `is_office_open`, `lookup_contact` and `check_user_availability` are safe to call. `transfer_call` and `hangup_call` act on the live call whose P-CID is in the `call_id` header. Do not call them from here.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "mcpUrl", "value": "https://hutch.cybergate.lk:9443/ucp/v2/mcp" },
+    { "key": "apiKey", "value": "" },
+    { "key": "callId", "value": "postman-test" },
+    { "key": "sessionId", "value": "" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.request.headers.upsert({ key: 'Content-Type', value: 'application/json' });",
+          "pm.request.headers.upsert({ key: 'Accept', value: 'application/json, text/event-stream' });",
+          "pm.request.headers.upsert({ key: 'X-API-Key', value: pm.collectionVariables.get('apiKey') });",
+          "pm.request.headers.upsert({ key: 'call_id', value: pm.collectionVariables.get('callId') });",
+          "const sid = pm.collectionVariables.get('sessionId');",
+          "if (sid && pm.info.requestName !== '1. initialize') { pm.request.headers.upsert({ key: 'Mcp-Session-Id', value: sid }); }"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. initialize",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('initialize ok', () => pm.response.to.have.status(200));",
+              "const sid = pm.response.headers.get('mcp-session-id');",
+              "if (sid) { pm.collectionVariables.set('sessionId', sid); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "body": { "mode": "raw", "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"initialize\",\n  \"params\": {\n    \"protocolVersion\": \"2025-03-26\",\n    \"capabilities\": {},\n    \"clientInfo\": { \"name\": \"postman\", \"version\": \"1.0\" }\n  }\n}" },
+        "url": "{{mcpUrl}}"
+      }
+    },
+    {
+      "name": "2. tools/list",
+      "request": {
+        "method": "POST",
+        "body": { "mode": "raw", "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"tools/list\"\n}" },
+        "url": "{{mcpUrl}}"
+      }
+    },
+    {
+      "name": "3. tools/call is_office_open",
+      "request": {
+        "method": "POST",
+        "body": { "mode": "raw", "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"method\": \"tools/call\",\n  \"params\": { \"name\": \"is_office_open\", \"arguments\": {} }\n}" },
+        "url": "{{mcpUrl}}"
+      }
+    },
+    {
+      "name": "4. tools/call lookup_contact",
+      "request": {
+        "method": "POST",
+        "body": { "mode": "raw", "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 4,\n  \"method\": \"tools/call\",\n  \"params\": { \"name\": \"lookup_contact\", \"arguments\": { \"phone_number\": \"0771234567\" } }\n}" },
+        "url": "{{mcpUrl}}"
+      }
+    },
+    {
+      "name": "5. tools/call check_user_availability",
+      "request": {
+        "method": "POST",
+        "body": { "mode": "raw", "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 5,\n  \"method\": \"tools/call\",\n  \"params\": { \"name\": \"check_user_availability\", \"arguments\": { \"user_id\": \"923\" } }\n}" },
+        "url": "{{mcpUrl}}"
+      }
+    }
+  ]
+}
