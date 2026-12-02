@@ -56,6 +56,7 @@ How to make the WebxPay voice agent answer calls, from code to a test call.
 ## 5. SIP user in Hutch MPBX
 
 - Create a SIP user that sends calls to LiveKit's SIP address. Use the same IP address or login as the inbound trunk.
+- Step by step: [`hutch_mpbx_sip_user/README.md`](../hutch_mpbx_sip_user/README.md).
 
 ## 6. Call flow and number in Hutch MPBX
 
