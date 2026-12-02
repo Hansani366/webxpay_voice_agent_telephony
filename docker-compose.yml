@@ -3,7 +3,7 @@ services:
   # Built on the server from this cloned repo: docker compose up -d --build
   api:
     build: .
-    image: hutch-webxpay-english-ai-agent:latest
+    image: hutch-webxpay-final-english-ai-agent:latest
 
     environment:
       - GOOGLE_APPLICATION_CREDENTIALS=/app/vertex_ai_service_account_key.json
@@ -15,7 +15,7 @@ services:
       - ./logs:/app/logs
 
     # Assigns a static name to the container for easier reference (e.g., in logs or CLI commands)
-    container_name: hutch-webxpay-english-ai-agent
+    container_name: hutch-webxpay-final-english-ai-agent
 
     # Host networking: PORT in .env must be unique per agent on this host
     network_mode: host

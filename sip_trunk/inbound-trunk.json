@@ -1,0 +1,20 @@
+{
+  "trunk": {
+    "name": "Hutch MPBX Inbound Trunk - WebXPay Final English AI Agent",
+    "numbers": [
+      "hutch-webxpay-final-english-ai-agent"
+    ],
+    "headers_to_attributes": {
+      "P-CID": "sip.p_cid"
+    },
+    "allowedAddresses": [
+      "172.104.160.201/32",
+      "161.118.236.117/32",
+      "168.138.183.42/32",
+      "161.118.211.91/32",
+      "10.3.1.221/32",
+      "10.3.1.77/32",
+      "10.3.1.78/32"
+    ]
+  }
+}
