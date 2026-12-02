@@ -1,7 +1,7 @@
 """Settings, read once from the environment (.env in the working directory).
 
 See sample.env for every variable. Any new variable must also be added to
-sample.env and to the CI ENV_CONTENT variable.
+sample.env and to the .env on the server.
 """
 
 import os

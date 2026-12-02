@@ -10,7 +10,6 @@ vertex_ai_service_account_key.json
 
 # Local state and build noise
 .git/
-.gitlab-ci.yml
 __pycache__/
 *.py[cod]
 logs/

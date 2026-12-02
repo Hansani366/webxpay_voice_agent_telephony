@@ -1,24 +1,27 @@
 services:
-  # The service definition for the AI agent powered by Livekit
+  # The WebxPay English voice AI agent (LiveKit worker).
+  # Built on the server from this cloned repo: docker compose up -d --build
   api:
-    # Pulls the specific Docker image from your private GitLab Harbor registry.
-    # Uses the ${IMAGE_TAG} environment variable to dynamically select the version.
-    image: gitlab-docker-harbor-node2.cybergate.lk/hutch-webxpay-english-ai-agent/hutch-webxpay-english-ai-agent:${IMAGE_TAG}
+    build: .
+    image: hutch-webxpay-english-ai-agent:latest
 
     environment:
       - GOOGLE_APPLICATION_CREDENTIALS=/app/vertex_ai_service_account_key.json
     volumes:
+      # Vertex AI service account key, kept next to this file (gitignored)
       - ./vertex_ai_service_account_key.json:/app/vertex_ai_service_account_key.json:ro
-      # Fallback writes (cases, leads, call records) when the WebxPay API is unreachable
+      # Fallback writes (cases, leads, call records) when the WebxPay API is unreachable.
+      # The container runs as UID 10001, so this folder must be writable by it.
       - ./logs:/app/logs
 
     # Assigns a static name to the container for easier reference (e.g., in logs or CLI commands)
     container_name: hutch-webxpay-english-ai-agent
-    
+
+    # Host networking: PORT in .env must be unique per agent on this host
     network_mode: host
-    
-    # Loads environment variables (like API keys and database credentials) from the local .env file
+
+    # Settings and secrets from the local .env file (copy sample.env)
     env_file:
       - .env
-    
+
     restart: unless-stopped
