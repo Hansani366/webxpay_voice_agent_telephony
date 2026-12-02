@@ -77,7 +77,8 @@ The container runs as UID 10001, so that folder must be writable by it.
 
 ## Deploy on the server
 
-There is no CI/CD. Clone the repo on the server and build it there:
+There is no CI/CD. Clone the repo on the server and build it there. The full
+steps, from LiveKit SIP to a test call, are in [docs/deployment_guide.md](docs/deployment_guide.md).
 
 ```bash
 # The old CI deploy folder holds a .env and key file: move them out first,
