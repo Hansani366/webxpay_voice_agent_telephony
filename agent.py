@@ -91,6 +91,50 @@ vad_model = silero.VAD.load()
 
 
 ########################################
+# PBX MCP SERVER
+########################################
+class PbxMCPServer(mcp.MCPServerHTTP):
+    """The Hutch PBX MCP server lists some tools twice (transfer_call, hangup_call,
+    is_office_open, ...). LiveKit refuses duplicate tool names, so keep the first
+    copy of each. Only `is_office_open` is given to the model (allowed_tools);
+    transfers are made by the local transfer_to_team tool through call_tool()."""
+
+    async def _list_raw_tools(self):
+        tools = await super()._list_raw_tools()
+        seen: set[str] = set()
+        unique = []
+        for tool in tools:
+            if tool.name not in seen:
+                seen.add(tool.name)
+                unique.append(tool)
+        return unique
+
+    async def call_tool(self, name: str, arguments: dict) -> tuple[bool, str]:
+        """Call a PBX tool from code. Returns (ok, text)."""
+        if not self.initialized:
+            await self.initialize()
+        result = await self._call_tool(name, arguments)
+        text = " ".join(getattr(c, "text", "") for c in result.content).strip()
+        return not result.is_error, text
+
+
+async def office_is_open(pbx: PbxMCPServer | None) -> bool | None:
+    """True/False from the PBX, or None if it could not be checked."""
+    if pbx is None:
+        return None
+    try:
+        ok, text = await asyncio.wait_for(pbx.call_tool("is_office_open", {}), timeout=5)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("is_office_open failed: %s", e)
+        return None
+    if not ok:
+        logger.warning("is_office_open returned an error: %s", text)
+        return None
+    lowered = text.lower()
+    return not ("closed" in lowered or "not open" in lowered)
+
+
+########################################
 # LANGFUSE OBSERVABILITY (OpenTelemetry)
 ########################################
 def setup_langfuse(session_id: str):
@@ -132,6 +176,8 @@ class CallState:
     verified_merchant_name: str | None = None
     cases: list[str] = field(default_factory=list)
     ending: str = "caller_hung_up"
+    # Set by prepare_handoff when a transfer may go ahead
+    handoff_team: str | None = None
     ending_in_progress: bool = False
 
 
@@ -140,8 +186,9 @@ class CallState:
 ########################################
 class WebxPayAgent(Agent):
     def __init__(self, *, client: WebxPayClient, state: CallState, job_ctx: JobContext,
-                 mcp_servers: list) -> None:
-        super().__init__(instructions=agent_system_prompt, mcp_servers=mcp_servers)
+                 pbx: PbxMCPServer | None) -> None:
+        super().__init__(instructions=agent_system_prompt, mcp_servers=[pbx] if pbx else [])
+        self.pbx = pbx
         self.client = client
         self.state = state
         self.job_ctx = job_ctx
@@ -324,24 +371,72 @@ class WebxPayAgent(Agent):
         team: Literal["support", "settlement", "technical", "sales"],
         summary: str,
     ) -> str:
-        """Share the conversation summary with the WebxPay team before a transfer,
-        and get the extension to transfer to. Call this right before transfer_call.
+        """Before a transfer: check office hours and share the conversation summary
+        with the team. Call this before transfer_to_team.
 
         Args:
             team: The team the caller needs.
             summary: Two or three English sentences: who the caller is, what they need, what was already checked.
         """
+        is_open = await office_is_open(self.pbx)
         category = {"settlement": "settlement", "technical": "technical"}.get(team, "general")
         assigned = {"settlement": "Finance", "technical": "Technical"}.get(team, "Support")
+
+        if is_open is False:
+            case_ref = await self.client.create_case(
+                merchant_id=self.state.verified_merchant_id or "", category=category,
+                description=f"[Callback - office closed, wanted {team}] {summary}",
+                assigned_team=assigned, call_id=self.state.call_id,
+            )
+            self.state.cases.append(case_ref)
+            self.state.handoff_team = None
+            return (f"office_closed: no transfer possible. A support request was created, "
+                    f"case_ref={case_ref}. Tell the caller our team is available during official "
+                    f"business hours and will get back to them as soon as possible. Read the case "
+                    f"reference one character at a time. Do not call transfer_to_team.")
+
         case_ref = await self.client.create_case(
             merchant_id=self.state.verified_merchant_id or "", category=category,
             description=f"[Transferred to {team}] {summary}", assigned_team=assigned,
             call_id=self.state.call_id,
         )
         self.state.cases.append(case_ref)
+        self.state.handoff_team = team
+        return ("ready: say the hold message now (\"Certainly. Please hold while I transfer your "
+                "call to the appropriate WebxPay representative. I'll also share the details of our "
+                "conversation so you won't need to repeat yourself.\"), then call transfer_to_team "
+                f"with team=\"{team}\".")
+
+    @function_tool()
+    async def transfer_to_team(
+        self, context: RunContext,
+        team: Literal["support", "settlement", "technical", "sales"],
+    ) -> str:
+        """Transfer the call to a WebxPay team. Only after prepare_handoff returned "ready".
+        Do not speak after this tool.
+
+        Args:
+            team: The same team given to prepare_handoff.
+        """
+        if self.state.handoff_team != team:
+            return "not_ready: call prepare_handoff for this team first."
+        if self.pbx is None:
+            return "failed: transfers are not available. Offer to create a support ticket."
+        # Let the hold message finish before the caller leg moves
+        await context.wait_for_playout()
+        extension = team_extensions[team]
+        try:
+            ok, text = await self.pbx.call_tool("transfer_call", {"destination number": extension})
+        except Exception as e:  # noqa: BLE001
+            ok, text = False, str(e)
+        if not ok:
+            logger.error("transfer_call to %s failed: %s", extension, text)
+            self.state.handoff_team = None
+            return ("failed: the transfer did not go through. Apologise, tell the caller their "
+                    "request is saved and the team will call them back.")
+        logger.info("Transferred to %s (%s): %s", team, extension, text)
         self.state.ending = f"transferred_{team}"
-        return (f"shared: case_ref={case_ref}. Now call transfer_call with "
-                f"destination_number=\"{team_extensions[team]}\" and do not speak afterwards.")
+        return "transferred: do not speak."
 
     @function_tool()
     async def end_call(self, context: RunContext) -> str:
@@ -382,14 +477,15 @@ async def entrypoint(ctx: JobContext):
     client = WebxPayClient()
     await client.start()
 
-    # The PBX MCP server serves is_office_open, transfer_call and hangup_call.
+    # The PBX MCP server serves is_office_open and transfer_call.
     # p_cid is how it knows which live call to act on.
-    mcp_servers = []
+    pbx = None
     if _env("MCP_SERVER_URL"):
-        mcp_servers.append(mcp.MCPServerHTTP(
+        pbx = PbxMCPServer(
             url=_env("MCP_SERVER_URL"),
             headers={"call_id": p_cid, "X-API-Key": _env("MCP_API_KEY") or ""},
-        ))
+            allowed_tools=["is_office_open"],
+        )
     else:
         logger.warning("MCP_SERVER_URL is not set: transfer and office-hours tools are disabled")
 
@@ -449,7 +545,7 @@ async def entrypoint(ctx: JobContext):
 
     await session.start(
         room=ctx.room,
-        agent=WebxPayAgent(client=client, state=state, job_ctx=ctx, mcp_servers=mcp_servers),
+        agent=WebxPayAgent(client=client, state=state, job_ctx=ctx, pbx=pbx),
         room_options=room_io.RoomOptions(
             audio_input=room_io.AudioInputOptions(
                 noise_cancellation=noise_cancellation.BVCTelephony(),

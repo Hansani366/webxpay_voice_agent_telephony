@@ -1,0 +1,495 @@
+{
+  "articles": [
+    {
+      "kb_id": "INFO-001",
+      "title": "What WebxPay is / what the company does",
+      "keywords": [
+        "what is webxpay",
+        "who are you",
+        "what does webxpay do",
+        "about webxpay",
+        "about your company",
+        "tell me about webxpay",
+        "what kind of company"
+      ],
+      "answer_speech": "WebxPay is a Sri Lankan digital payments company. We help businesses accept payments online, in their shops, and in the field, through card payments, QR payments, mobile wallets, bank transfers and bill payments."
+    },
+    {
+      "kb_id": "INFO-002",
+      "title": "Products and services overview",
+      "keywords": [
+        "services",
+        "products",
+        "solutions",
+        "what do you offer",
+        "what services",
+        "what products",
+        "offerings",
+        "product range"
+      ],
+      "answer_speech": "We offer a range of payment products. XGATEWAY is our online payment gateway for websites, XPOS handles card payments in your shop, XSPLIT lets your customers pay in instalments, XQRY handles QR payments, XCOLLECTOR is for field agents collecting payments, and XSUPPLIER provides supply chain financing. If you tell me which one interests you, I can explain it in more detail."
+    },
+    {
+      "kb_id": "INFO-003",
+      "title": "Which payment methods can be accepted",
+      "keywords": [
+        "payment methods",
+        "what payments",
+        "accept payments",
+        "methods",
+        "what can i accept",
+        "ways to pay",
+        "payment options",
+        "payment types"
+      ],
+      "answer_speech": "Through WebxPay you can accept major credit and debit cards, LankaQR, UPI, Alipay Plus, and local mobile wallets such as FriMi, mCash, eZ Cash and JustPay. You can also take bank transfers and bill payments."
+    },
+    {
+      "kb_id": "INFO-004",
+      "title": "Contact details — phone and email",
+      "keywords": [
+        "contact",
+        "phone number",
+        "telephone",
+        "call you",
+        "hotline",
+        "email address",
+        "reach you",
+        "get in touch",
+        "contact number",
+        "contact details"
+      ],
+      "answer_speech": "You can reach our team on 0 1 1, 7 4 4, 1 9 0 0, or by email at info at webxpay dot com."
+    },
+    {
+      "kb_id": "INFO-005",
+      "title": "Office address and location",
+      "keywords": [
+        "address",
+        "office",
+        "location",
+        "where are you",
+        "where is webxpay",
+        "visit",
+        "branch",
+        "head office",
+        "come to your office",
+        "directions"
+      ],
+      "answer_speech": "Our office is at number 46 slash 45, 5th floor, Green Lanka Towers, Nawam Mawatha, Colombo 02. If you would like to visit, please call ahead on 0 1 1, 7 4 4, 1 9 0 0 so someone can meet you."
+    },
+    {
+      "kb_id": "INFO-006",
+      "title": "XGATEWAY — the online payment gateway",
+      "keywords": [
+        "xgateway",
+        "gateway",
+        "online payments",
+        "website payments",
+        "ecommerce",
+        "e commerce",
+        "online store",
+        "accept online"
+      ],
+      "answer_speech": "XGATEWAY is our online payment gateway. It lets your website or online store accept card payments and wallet payments, with support for more than one currency, saved cards for returning customers, and next business day settlement for rupee payments."
+    },
+    {
+      "kb_id": "INFO-007",
+      "title": "XPOS — in-store card payments",
+      "keywords": [
+        "xpos",
+        "card machine",
+        "terminal",
+        "pos",
+        "point of sale",
+        "in store",
+        "in shop",
+        "physical shop",
+        "swipe",
+        "counter"
+      ],
+      "answer_speech": "XPOS is our in-store payment terminal. It accepts major cards and LankaQR at your counter, works together with XSPLIT for instalment payments, and syncs your sales in real time."
+    },
+    {
+      "kb_id": "INFO-008",
+      "title": "XSPLIT — instalment payments",
+      "keywords": [
+        "xsplit",
+        "instalment",
+        "instalments",
+        "installment",
+        "installments",
+        "pay later",
+        "split payment",
+        "easy payment",
+        "monthly payments"
+      ],
+      "answer_speech": "XSPLIT lets your customers pay in instalments instead of all at once. It works both for online purchases and for purchases in your shop."
+    },
+    {
+      "kb_id": "INFO-009",
+      "title": "XQRY — QR payments",
+      "keywords": [
+        "xqry",
+        "xqr",
+        "qr",
+        "qr code",
+        "scan to pay",
+        "lankaqr",
+        "scan",
+        "qr payments"
+      ],
+      "answer_speech": "XQRY is our QR payment product. It accepts LankaQR, UPI and Alipay Plus, so you can take payments from local customers and from visitors from overseas using the same QR code."
+    },
+    {
+      "kb_id": "INFO-010",
+      "title": "XCOLLECTOR — field agent collections",
+      "keywords": [
+        "xcollector",
+        "field agent",
+        "field collection",
+        "collections",
+        "door to door",
+        "agent collection",
+        "on the road",
+        "rep collections"
+      ],
+      "answer_speech": "XCOLLECTOR is built for teams who collect payments away from the office. Your field agents can take payments while they are out, and you can see those collections in real time."
+    },
+    {
+      "kb_id": "INFO-011",
+      "title": "XSUPPLIER — supply chain finance",
+      "keywords": [
+        "xsupplier",
+        "supply chain",
+        "credit line",
+        "supplier payments",
+        "working capital",
+        "credit terms",
+        "buyer credit",
+        "supplier financing"
+      ],
+      "answer_speech": "XSUPPLIER is our supply chain finance product. It gives buyers a credit line of fifty to eighty days, while suppliers are paid straight away."
+    },
+    {
+      "kb_id": "INFO-012",
+      "title": "Bill payments and government payments",
+      "keywords": [
+        "bill payment",
+        "bill payments",
+        "pay bills",
+        "utility",
+        "utilities",
+        "govpay",
+        "government payments",
+        "government services"
+      ],
+      "answer_speech": "WebxPay also handles bill payments, including payments to government services through GovPay."
+    },
+    {
+      "kb_id": "INFO-013",
+      "title": "Bank transfers and crypto transfers",
+      "keywords": [
+        "bank transfer",
+        "bank transfers",
+        "crypto",
+        "cryptocurrency",
+        "digital currency",
+        "transfers"
+      ],
+      "answer_speech": "Alongside card and wallet payments, WebxPay supports bank transfers and cryptocurrency transfers."
+    },
+    {
+      "kb_id": "INFO-014",
+      "title": "Cards accepted",
+      "keywords": [
+        "visa",
+        "mastercard",
+        "master card",
+        "amex",
+        "american express",
+        "credit card",
+        "debit card",
+        "cards",
+        "which cards"
+      ],
+      "answer_speech": "We accept all major credit and debit cards, including Visa, Mastercard and American Express. Card payments are protected by 3D Secure, so your customer confirms the payment with their own bank."
+    },
+    {
+      "kb_id": "INFO-015",
+      "title": "LankaQR support",
+      "keywords": [
+        "lanka qr",
+        "local qr",
+        "central bank qr",
+        "national qr"
+      ],
+      "answer_speech": "Yes, we support LankaQR. Your customers can scan and pay from their own banking app, both online and in your shop."
+    },
+    {
+      "kb_id": "INFO-016",
+      "title": "UPI and Alipay Plus — payments from overseas visitors",
+      "keywords": [
+        "upi",
+        "alipay",
+        "ali pay",
+        "indian customers",
+        "chinese customers",
+        "tourists",
+        "foreign customers",
+        "overseas customers",
+        "international qr"
+      ],
+      "answer_speech": "Yes. We support UPI and Alipay Plus, so visitors from overseas can pay you using the app they already use at home."
+    },
+    {
+      "kb_id": "INFO-017",
+      "title": "Mobile wallets supported",
+      "keywords": [
+        "frimi",
+        "mcash",
+        "ez cash",
+        "ezcash",
+        "justpay",
+        "just pay",
+        "wallet",
+        "wallets",
+        "mobile wallet",
+        "digital wallet"
+      ],
+      "answer_speech": "We support the main local mobile wallets, including FriMi, mCash, eZ Cash and JustPay, so customers can pay you without a card."
+    },
+    {
+      "kb_id": "INFO-018",
+      "title": "Multi-currency and foreign currency payments",
+      "keywords": [
+        "multi currency",
+        "multicurrency",
+        "foreign currency",
+        "dollars",
+        "usd",
+        "gbp",
+        "pounds",
+        "other currencies",
+        "international payments",
+        "overseas payments"
+      ],
+      "answer_speech": "Yes, WebxPay supports payments in more than one currency, including US dollars and British pounds. Foreign currency accounts need to be activated on your account first, and our team can arrange that for you."
+    },
+    {
+      "kb_id": "INFO-019",
+      "title": "Security and PCI DSS compliance",
+      "keywords": [
+        "secure",
+        "security",
+        "safe",
+        "pci",
+        "pci dss",
+        "is it safe",
+        "how secure",
+        "data protection",
+        "protected"
+      ],
+      "answer_speech": "Security is built in. WebxPay is PCI DSS compliant, which is the international security standard for handling card payments, and card details are never stored on your own systems."
+    },
+    {
+      "kb_id": "INFO-020",
+      "title": "ISO 27001 certification",
+      "keywords": [
+        "iso",
+        "iso 27001",
+        "certification",
+        "certified",
+        "certifications",
+        "standards",
+        "accreditation",
+        "audit standard"
+      ],
+      "answer_speech": "WebxPay holds ISO 27001 certification for information security management, as well as PCI DSS compliance for card payments."
+    },
+    {
+      "kb_id": "INFO-021",
+      "title": "Tokenization and saved cards",
+      "keywords": [
+        "tokenization",
+        "tokenisation",
+        "save card",
+        "saved cards",
+        "store card",
+        "repeat customers",
+        "one click",
+        "returning customers",
+        "card on file"
+      ],
+      "answer_speech": "WebxPay supports tokenization. That means a returning customer's card can be saved securely for their next purchase without your system ever holding the real card number."
+    },
+    {
+      "kb_id": "INFO-022",
+      "title": "Bank partnerships",
+      "keywords": [
+        "banks",
+        "which banks",
+        "bank partners",
+        "partner banks",
+        "local banks",
+        "bank partnerships",
+        "work with banks"
+      ],
+      "answer_speech": "WebxPay works with more than eight local bank partners, which is what allows us to offer such a wide range of cards, wallets and QR payment options in one place."
+    },
+    {
+      "kb_id": "INFO-023",
+      "title": "APIs, plug-ins and developer documentation",
+      "keywords": [
+        "api",
+        "apis",
+        "plugin",
+        "plugins",
+        "plug in",
+        "developer",
+        "developers",
+        "documentation",
+        "docs",
+        "integrate",
+        "integration guide",
+        "technical documentation"
+      ],
+      "answer_speech": "Yes. WebxPay provides APIs and ready-made plug-ins, and our developer documentation is at developers dot webxpay dot com. If your developer runs into a problem during the integration, I can help with that too."
+    },
+    {
+      "kb_id": "INFO-024",
+      "title": "How pricing works (no figures quoted)",
+      "keywords": [
+        "how much",
+        "cost",
+        "costs",
+        "how is pricing",
+        "pricing work",
+        "packages",
+        "plans",
+        "tiers",
+        "subscription"
+      ],
+      "answer_speech": "Our pricing depends on which products you use, your monthly transaction volume, and the payment methods you want to accept. There are different packages to suit different business sizes, and all of them include 24/7 merchant and technical support, the merchant portal, and access to our APIs and plug-ins. One of our sales consultants can prepare a quotation for you."
+    },
+    {
+      "kb_id": "INFO-025",
+      "title": "Who WebxPay serves",
+      "keywords": [
+        "who uses",
+        "small business",
+        "smes",
+        "sme",
+        "large business",
+        "suitable for",
+        "right for me",
+        "my business type",
+        "startups",
+        "government"
+      ],
+      "answer_speech": "WebxPay works with businesses of all sizes, from small and medium businesses through to large companies, as well as government services. Whether you sell online, in a shop, or both, there is a product that fits."
+    },
+    {
+      "kb_id": "INFO-026",
+      "title": "Company history",
+      "keywords": [
+        "founded",
+        "established",
+        "how long",
+        "how old",
+        "since when",
+        "years in business",
+        "history",
+        "start"
+      ],
+      "answer_speech": "WebxPay was founded in 2015 and has been providing digital payment services in Sri Lanka since then."
+    },
+    {
+      "kb_id": "INFO-027",
+      "title": "Social media",
+      "keywords": [
+        "facebook",
+        "instagram",
+        "linkedin",
+        "youtube",
+        "tiktok",
+        "social media",
+        "follow you",
+        "social"
+      ],
+      "answer_speech": "You can find WebxPay on Facebook, Instagram, LinkedIn, YouTube and TikTok, all under the name WebxPay."
+    },
+    {
+      "kb_id": "INFO-028",
+      "title": "Careers and job vacancies",
+      "keywords": [
+        "job",
+        "jobs",
+        "career",
+        "careers",
+        "vacancy",
+        "vacancies",
+        "hiring",
+        "work for you",
+        "apply for a job",
+        "recruitment"
+      ],
+      "answer_speech": "Current vacancies are listed on the careers page of our website, at webxpay dot com. You can also send your details to info at webxpay dot com and they will be passed to our team."
+    },
+    {
+      "kb_id": "INFO-029",
+      "title": "The merchant portal — what it is",
+      "keywords": [
+        "merchant portal",
+        "dashboard",
+        "partner portal",
+        "what is the portal",
+        "online account",
+        "back office"
+      ],
+      "answer_speech": "Every WebxPay merchant gets access to the merchant partner portal. From there you can see your transactions, track your settlements, issue refunds, and download your own reports."
+    },
+    {
+      "kb_id": "INFO-030",
+      "title": "Where WebxPay operates",
+      "keywords": [
+        "sri lanka",
+        "country",
+        "countries",
+        "operate",
+        "available in",
+        "outside sri lanka",
+        "abroad",
+        "which country"
+      ],
+      "answer_speech": "WebxPay is a Sri Lankan company serving businesses in Sri Lanka. We can accept payments from customers overseas, and we support foreign currencies, but the business itself needs to be registered in Sri Lanka."
+    },
+    {
+      "kb_id": "INFO-031",
+      "title": "Website address",
+      "keywords": [
+        "website",
+        "web site",
+        "your site",
+        "web address",
+        "url",
+        "online"
+      ],
+      "answer_speech": "Our website is webxpay dot com. You will find details of all our products there, along with our contact form."
+    },
+    {
+      "kb_id": "INFO-032",
+      "title": "Mobile app and in-app payments",
+      "keywords": [
+        "mobile app",
+        "in app",
+        "android",
+        "ios",
+        "app payments",
+        "my app",
+        "phone app"
+      ],
+      "answer_speech": "Yes. WebxPay provides a mobile SDK so you can take payments inside your own Android or iOS app, as well as through a mobile friendly checkout page."
+    }
+  ]
+}
