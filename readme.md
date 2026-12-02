@@ -36,12 +36,6 @@ uv run agent.py dev              # or: uv run agent.py start
 Copy `sample.env` to `.env` first, and put the Vertex AI service account JSON
 at `vertex_ai_service_account_key.json`.
 
-Check the mock data against the live platform (read-only):
-
-```bash
-uv run parity_check.py
-```
-
 ## Demo records
 
 | What | Value |
@@ -59,9 +53,7 @@ uv run parity_check.py
 | --- | --- |
 | `agent.py` | Worker entrypoint, local tools, silence watchdog, Langfuse tracing |
 | `webxpay_system_prompt.py` | The script as system-prompt sections |
-| `webxpay_client.py` | WebxPay Platform API client (`/api/agent/*`) with mock fallback |
-| `data/*.json` | Mock data used when `WEBXPAY_API_URL` is unset, mode is `off`/`shadow`, or the API fails |
-| `parity_check.py` | Compares `data/` with the live API |
+| `webxpay_client.py` | WebxPay Platform API client (`/api/agent/*`). All agent data comes from this API |
 
 ## Platform details
 

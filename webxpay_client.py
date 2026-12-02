@@ -1,18 +1,14 @@
 """
 WebxPay Platform API client used by the voice agent.
 
-Reads (merchants, settlements, transactions, refunds, chargebacks, cases, the
-knowledge base and company info) come from the platform's agent-only API (/api/agent/*). Writes
-(support cases, sales leads, call records) go back to it.
+All data comes from the platform's agent-only API (/api/agent/*):
+  reads  - merchants, settlements, transactions, refunds, chargebacks, cases,
+           the technical knowledge base and the company info
+  writes - support cases, sales leads, call records
 
-WEBXPAY_API_MODE (only used when WEBXPAY_API_URL is set):
-    off    - never call the API; serve everything from the mock JSON in data/
-    shadow - serve from the mock JSON, and also call the API in the background
-             and log any difference (writes are kept local, not sent)
-    on     - serve from the API; on a timeout or error, fall back to the mock
-             JSON for reads and to logs/*.jsonl for writes
-
-Leave WEBXPAY_API_URL unset (or comment it out) to use the mock JSON only.
+If a read fails (timeout, network, server error) it raises WebxPayUnavailable,
+and the agent tells the caller the system is not reachable. If a write fails,
+the record is saved to logs/*.jsonl so the caller's request is not lost.
 
 The platform does NOT restrict lookups to one merchant: a lookup returns any
 merchant's record. Every lookup here therefore checks that the record belongs
@@ -32,24 +28,28 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 import httpx
 
 logger = logging.getLogger("webxpay-client")
 
-DATA_DIR = Path(__file__).parent / "data"
 LOCAL_RECORDS_DIR = Path(os.getenv("LOCAL_RECORDS_DIR", Path(__file__).parent / "logs"))
 
 SNAPSHOT_TTL_S = 60.0
 
 LookupKind = Literal["merchant", "settlement", "transaction", "refund", "chargeback", "case"]
+SnapshotName = Literal["merchants", "kb", "info"]
 CaseCategory = Literal[
     "settlement", "refund", "chargeback", "technical",
     "transaction_report", "payment_status", "general",
 ]
 CaseTeam = Literal["Finance", "Support", "Disputes", "Technical"]
 LeadKind = Literal["onboarding", "pricing"]
+
+
+class WebxPayUnavailable(Exception):
+    """The WebxPay Platform API could not be reached or returned an error."""
 
 
 @dataclass
@@ -59,8 +59,6 @@ class LookupResult:
     matched_by: str | None = None
     # True when the record exists but belongs to a different merchant
     other_merchant: bool = False
-    # "api" or "mock"
-    source: str = "mock"
 
 
 ########################################
@@ -70,24 +68,10 @@ def _alnum(value: str) -> str:
     return re.sub(r"[^A-Za-z0-9]", "", value or "").upper()
 
 
-def _digits(value: str) -> str:
-    return re.sub(r"\D", "", value or "")
-
-
 def _env(name: str, default: str | None = None) -> str | None:
     value = os.getenv(name, default)
     # docker compose may keep the quotes from KEY="value" lines
     return value.strip().strip('"').strip("'") if value else value
-
-
-def _load_json(name: str) -> list[dict]:
-    try:
-        with open(DATA_DIR / f"{name}.json", encoding="utf-8") as f:
-            data = json.load(f)
-        return next(iter(data.values())) if isinstance(data, dict) else data
-    except Exception as e:  # noqa: BLE001
-        logger.error("Could not load mock data %s.json: %s", name, e)
-        return []
 
 
 def _append_local(name: str, record: dict) -> None:
@@ -104,74 +88,9 @@ def new_case_ref() -> str:
     return f"CS{random.randint(100000, 999999)}"
 
 
-########################################
-# Mock data (data/*.json)
-########################################
-class MockStore:
-    def __init__(self) -> None:
-        self.merchants = _load_json("merchants")
-        self.kb = _load_json("kb")
-        self.info = _load_json("info")
-        self.settlements = _load_json("settlements")
-        self.transactions = _load_json("transactions")
-        self.refunds = _load_json("refunds")
-        self.chargebacks = _load_json("chargebacks")
-        self.cases = _load_json("cases")
-
-    def lookup(self, kind: str, body: dict) -> tuple[dict | None, str | None]:
-        if kind == "merchant":
-            if body.get("merchant_id"):
-                key = _alnum(body["merchant_id"])
-                for m in self.merchants:
-                    if _alnum(m["merchant_id"]) == key:
-                        return m, "id_exact"
-                key_digits = _digits(key)
-                for m in self.merchants:
-                    if key_digits and _digits(m["merchant_id"]) == key_digits:
-                        return m, "id_digits"
-            if body.get("mobile"):
-                last9 = _digits(body["mobile"])[-9:]
-                for m in self.merchants:
-                    if last9 and _digits(m.get("registered_mobile", "")).endswith(last9):
-                        return m, "mobile"
-            return None, None
-
-        ref = _alnum(body.get("ref") or body.get("invoice_ref") or "")
-        if not ref:
-            return None, None
-
-        if kind == "settlement":
-            for s in self.settlements:
-                if _alnum(s["invoice_ref"]) == ref:
-                    return s, "invoice_exact"
-            ref_digits = _digits(ref)
-            for s in self.settlements:
-                if ref_digits and (
-                    _digits(s["invoice_ref"]).endswith(ref_digits[-4:])
-                    or _digits(s.get("settlement_date", "")) == ref_digits
-                ):
-                    return s, "invoice_digits"
-            return None, None
-
-        tables = {
-            "transaction": (self.transactions, ("transaction_ref", "customer_ref", "order_id")),
-            "refund": (self.refunds, ("refund_ref", "transaction_ref", "order_id")),
-            "chargeback": (self.chargebacks, ("chargeback_ref", "transaction_ref", "order_id")),
-            "case": (self.cases, ("case_ref",)),
-        }
-        rows, keys = tables.get(kind, ([], ()))
-        for row in rows:
-            for k in keys:
-                if row.get(k) and _alnum(row[k]) == ref:
-                    return row, "exact"
-        return None, None
-
-
-
 def search_articles(articles: list[dict], query: str, limit: int = 2) -> list[dict]:
-    """Keyword match: an article scores one point per keyword found in the query."""
-    text = " " + re.sub(r"[^a-z0-9 ]", " ", (query or "").lower()) + " "
-    text = re.sub(r"\s+", " ", text)
+    """Keyword match: an article scores one point per word of each keyword found in the query."""
+    text = " " + re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", (query or "").lower())) + " "
     scored = []
     for a in articles:
         score = 0
@@ -194,35 +113,28 @@ class WebxPayClient:
         self.email = _env("WEBXPAY_API_EMAIL")
         self.password = _env("WEBXPAY_API_PASSWORD")
         self.timeout_s = float(_env("WEBXPAY_API_TIMEOUT_S", "2.0"))
-        mode = (_env("WEBXPAY_API_MODE", "on") or "on").lower()
-        self.mode = mode if (self.base_url and mode in ("off", "shadow", "on")) else "off"
+        missing = [n for n, v in (("WEBXPAY_API_URL", self.base_url),
+                                  ("WEBXPAY_API_EMAIL", self.email),
+                                  ("WEBXPAY_API_PASSWORD", self.password)) if not v]
+        if missing:
+            raise ValueError(f"{', '.join(missing)} not set. Add them to your .env.")
 
-        self.mock = MockStore()
         self._http: httpx.AsyncClient | None = None
         self._token: str | None = None
         self._login_lock = asyncio.Lock()
         self._snapshots: dict[str, tuple[float, list[dict]]] = {}
-        self._bg_tasks: set[asyncio.Task] = set()
-
-        logger.info("WebxPay client mode=%s url=%s", self.mode, self.base_url or "-")
 
     # ---------- lifecycle ----------
     async def start(self) -> None:
-        if self.mode == "off":
-            return
         self._http = httpx.AsyncClient(
             base_url=f"{self.base_url}/api",
             timeout=httpx.Timeout(self.timeout_s),
         )
         # Warm the token and the snapshots so the first tool call is fast
-        await asyncio.gather(
-            self._snapshot("merchants"), self._snapshot("kb"), self._snapshot("info"),
-            return_exceptions=True,
-        )
+        await asyncio.gather(*(self._snapshot(n) for n in ("merchants", "kb", "info")),
+                             return_exceptions=True)
 
     async def aclose(self) -> None:
-        if self._bg_tasks:
-            await asyncio.wait(self._bg_tasks, timeout=self.timeout_s)
         if self._http:
             await self._http.aclose()
 
@@ -236,103 +148,76 @@ class WebxPayClient:
             self._token = r.json()["access_token"]
 
     async def _request(self, method: str, path: str, **kwargs) -> httpx.Response:
-        if not self._token:
-            await self._login()
-        for attempt in (1, 2):
-            r = await self._http.request(
-                method, path, headers={"Authorization": f"Bearer {self._token}"}, **kwargs
-            )
-            if r.status_code == 401 and attempt == 1:
+        if self._http is None:
+            raise WebxPayUnavailable("client not started")
+        try:
+            if not self._token:
                 await self._login()
-                continue
-            r.raise_for_status()
-            return r
-        raise RuntimeError("unreachable")
+            for attempt in (1, 2):
+                r = await self._http.request(
+                    method, path, headers={"Authorization": f"Bearer {self._token}"}, **kwargs
+                )
+                if r.status_code == 401 and attempt == 1:
+                    await self._login()
+                    continue
+                r.raise_for_status()
+                return r
+        except (httpx.HTTPError, KeyError, ValueError) as e:
+            raise WebxPayUnavailable(f"{method} {path}: {e}") from e
+        raise WebxPayUnavailable(f"{method} {path}: unauthorized")
 
-    async def _api_lookup(self, kind: str, body: dict) -> tuple[dict | None, str | None]:
-        r = await self._request("POST", f"/agent/lookup/{kind}", json=body)
-        data = r.json()
-        if data.get("result") == "found":
-            return data.get("record"), data.get("matched_by")
-        return None, None
-
-    async def _snapshot(self, name: Literal["merchants", "kb", "info"]) -> list[dict]:
+    async def _snapshot(self, name: SnapshotName) -> list[dict]:
         cached = self._snapshots.get(name)
         if cached and time.monotonic() - cached[0] < SNAPSHOT_TTL_S:
             return cached[1]
         key = "merchants" if name == "merchants" else "articles"
-        mock_rows = getattr(self.mock, name)
-        if self.mode != "on":
-            rows = mock_rows
-        else:
-            try:
-                r = await self._request("GET", f"/agent/snapshot/{name}")
-                rows = r.json()[key]
-            except Exception as e:  # noqa: BLE001
-                logger.warning("Snapshot %s failed (%s); using %s", name, e,
-                               "cached copy" if cached else "mock data")
-                if cached:
-                    rows = cached[1]
-                else:
-                    rows = mock_rows
+        try:
+            r = await self._request("GET", f"/agent/snapshot/{name}")
+            rows = r.json()[key]
+        except (WebxPayUnavailable, KeyError, ValueError) as e:
+            if cached:
+                logger.warning("Snapshot %s refresh failed (%s); using the cached copy", name, e)
+                return cached[1]
+            raise WebxPayUnavailable(f"snapshot {name}: {e}") from e
         self._snapshots[name] = (time.monotonic(), rows)
         return rows
-
-    def _spawn(self, coro) -> None:
-        task = asyncio.create_task(coro)
-        self._bg_tasks.add(task)
-        task.add_done_callback(self._bg_tasks.discard)
-
-    async def _shadow_compare(self, kind: str, body: dict, mock_record: dict | None) -> None:
-        try:
-            api_record, _ = await self._api_lookup(kind, body)
-        except Exception as e:  # noqa: BLE001
-            logger.warning("[shadow] %s lookup failed: %s", kind, e)
-            return
-        if api_record != mock_record:
-            logger.warning("[shadow] %s %s differs: mock=%s api=%s", kind, body, mock_record, api_record)
 
     # ---------- reads ----------
     async def lookup(self, kind: LookupKind, body: dict, owner_merchant_id: str | None = None) -> LookupResult:
         """Look a record up. When owner_merchant_id is given, a record that belongs
-        to another merchant is reported as not found (other_merchant=True)."""
-        source = "mock"
-        if self.mode == "on":
-            try:
-                record, matched_by = await self._api_lookup(kind, body)
-                source = "api"
-            except Exception as e:  # noqa: BLE001
-                logger.warning("API %s lookup failed (%s); using mock data", kind, e)
-                record, matched_by = self.mock.lookup(kind, body)
-        else:
-            record, matched_by = self.mock.lookup(kind, body)
-            if self.mode == "shadow":
-                self._spawn(self._shadow_compare(kind, body, record))
-
+        to another merchant is reported as not found (other_merchant=True).
+        Raises WebxPayUnavailable if the API cannot be reached."""
+        r = await self._request("POST", f"/agent/lookup/{kind}", json=body)
+        data = r.json()
+        record = data.get("record") if data.get("result") == "found" else None
         if not record:
-            return LookupResult(found=False, source=source)
+            return LookupResult(found=False)
         if owner_merchant_id and _alnum(record.get("merchant_id", "")) != _alnum(owner_merchant_id):
             logger.warning("%s %s belongs to %s, not %s; hiding it",
                            kind, body, record.get("merchant_id"), owner_merchant_id)
-            return LookupResult(found=False, other_merchant=True, source=source)
-        return LookupResult(found=True, record=record, matched_by=matched_by, source=source)
+            return LookupResult(found=False, other_merchant=True)
+        return LookupResult(found=True, record=record, matched_by=data.get("matched_by"))
 
     async def search_kb(self, query: str, limit: int = 2) -> list[dict]:
-        """Search the technical KB and the general company info together."""
-        kb, info = await asyncio.gather(self._snapshot("kb"), self._snapshot("info"))
-        return search_articles(kb + info, query, limit)
+        """Search the technical KB and the company info together.
+        Raises WebxPayUnavailable if neither can be loaded."""
+        results = await asyncio.gather(self._snapshot("kb"), self._snapshot("info"),
+                                       return_exceptions=True)
+        articles = [a for r in results if not isinstance(r, BaseException) for a in r]
+        if not articles:
+            raise WebxPayUnavailable("knowledge base snapshots unavailable")
+        return search_articles(articles, query, limit)
 
     # ---------- writes ----------
     async def _write(self, path: str, local_name: str, body: dict) -> dict | None:
-        """POST to the platform. Returns the response JSON, or None if it was kept local."""
-        if self.mode == "on":
-            try:
-                r = await self._request("POST", path, json=body)
-                return r.json() if r.content else {}
-            except Exception as e:  # noqa: BLE001
-                logger.error("API write %s failed (%s); saving locally", path, e)
-        _append_local(local_name, {"saved_at": datetime.now(timezone.utc).isoformat(), **body})
-        return None
+        """POST to the platform. Returns the response JSON, or None if it was saved locally."""
+        try:
+            r = await self._request("POST", path, json=body)
+            return r.json() if r.content else {}
+        except WebxPayUnavailable as e:
+            logger.error("API write %s failed (%s); saving to logs/%s.jsonl", path, e, local_name)
+            _append_local(local_name, {"saved_at": datetime.now(timezone.utc).isoformat(), **body})
+            return None
 
     async def create_case(
         self, *, merchant_id: str, category: CaseCategory, description: str,

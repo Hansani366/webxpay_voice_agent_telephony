@@ -3,6 +3,7 @@
 ########################################
 import asyncio
 import base64
+import functools
 import logging
 import os
 from dataclasses import dataclass, field
@@ -61,7 +62,7 @@ from livekit.agents.voice.events import UserStateChangedEvent  # noqa: E402
 from livekit.plugins import google, noise_cancellation, silero  # noqa: E402
 from livekit.plugins.turn_detector.multilingual import MultilingualModel  # noqa: E402
 
-from webxpay_client import WebxPayClient  # noqa: E402
+from webxpay_client import WebxPayClient, WebxPayUnavailable  # noqa: E402
 from webxpay_system_prompt import build_system_prompt  # noqa: E402
 
 ########################################
@@ -73,6 +74,9 @@ for noisy in ("websockets", "websockets.client", "websockets.server", "httpx", "
     logging.getLogger(noisy).setLevel(logging.WARNING)
 
 agent_system_prompt = build_system_prompt()
+
+# Fail at worker start (not mid-call) if the WebxPay API settings are missing
+WebxPayClient()
 
 initial_greeting_prompt = (
     "Greet the caller now with the exact Welcome Greeting from the Call Flow."
@@ -166,6 +170,27 @@ def setup_langfuse(session_id: str):
 
 
 ########################################
+# WEBXPAY API ERRORS IN TOOLS
+########################################
+API_UNAVAILABLE = (
+    "unavailable: the WebxPay system cannot be reached right now. Do not guess any details. "
+    "Apologise, and offer to create a support request or to connect the caller to a representative."
+)
+
+
+def api_guard(fn):
+    """Turn a WebxPay API outage into a clear tool answer instead of an exception."""
+    @functools.wraps(fn)
+    async def wrapper(*args, **kwargs):
+        try:
+            return await fn(*args, **kwargs)
+        except WebxPayUnavailable as e:
+            logger.error("WebxPay API unavailable in %s: %s", fn.__name__, e)
+            return API_UNAVAILABLE
+    return wrapper
+
+
+########################################
 # PER-CALL STATE
 ########################################
 @dataclass
@@ -201,6 +226,7 @@ class WebxPayAgent(Agent):
 
     # ---------- verification ----------
     @function_tool()
+    @api_guard
     async def verify_merchant(self, context: RunContext, merchant_id: str = "",
                               mobile_number: str = "") -> str:
         """Verify the caller's WebxPay merchant account.
@@ -230,6 +256,7 @@ class WebxPayAgent(Agent):
 
     # ---------- lookups ----------
     @function_tool()
+    @api_guard
     async def check_settlement_status(self, context: RunContext, invoice_reference: str = "",
                                       settlement_date: str = "") -> str:
         """Look up a settlement for the verified merchant.
@@ -261,6 +288,7 @@ class WebxPayAgent(Agent):
                 f"delay_reason_speech={s.get('delay_reason_speech') or 'none'}")
 
     @function_tool()
+    @api_guard
     async def check_transaction_status(self, context: RunContext, reference: str) -> str:
         """Look up a payment for the verified merchant.
 
@@ -283,6 +311,7 @@ class WebxPayAgent(Agent):
                 f"failure_speech={t.get('failure_speech') or 'none'}")
 
     @function_tool()
+    @api_guard
     async def check_refund_status(self, context: RunContext, reference: str) -> str:
         """Look up a refund for the verified merchant.
 
@@ -306,6 +335,7 @@ class WebxPayAgent(Agent):
 
     # ---------- knowledge base ----------
     @function_tool()
+    @api_guard
     async def search_knowledge_base(self, context: RunContext, query: str) -> str:
         """Search the WebxPay technical knowledge base.
 
