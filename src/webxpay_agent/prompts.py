@@ -256,9 +256,7 @@ guardrails = """
 
 
 def build_system_prompt() -> str:
-    return "\n\n".join(
-        [persona, voice_style, conversation_rules, call_flow, available_tools, guardrails]
-    )
+    return f"{persona}\n\n{voice_style}\n\n{conversation_rules}\n\n{call_flow}\n\n{available_tools}\n\n{guardrails}"
 
 
 ########################################

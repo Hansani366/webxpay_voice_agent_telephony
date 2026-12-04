@@ -306,7 +306,7 @@ class WebxPayAgent(Agent):
         extension = config.TEAM_EXTENSIONS[team]
         try:
             ok, text = await self.pbx.call_tool("transfer_call", {"destination number": extension})
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             ok, text = False, str(e)
         if not ok:
             logger.error("transfer_call to %s failed: %s", extension, text)

@@ -54,7 +54,7 @@ async def office_is_open(pbx: PbxMCPServer | None) -> bool | None:
         return None
     try:
         ok, text = await asyncio.wait_for(pbx.call_tool("is_office_open", {}), timeout=5)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         logger.warning("is_office_open failed: %s", e)
         return None
     if not ok:
