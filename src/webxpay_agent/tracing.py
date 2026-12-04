@@ -13,11 +13,10 @@ def setup_langfuse(session_id: str):
     if not (public_key and secret_key and base_url):
         return None
 
+    from livekit.agents.telemetry import set_tracer_provider
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.trace.export import BatchSpanProcessor
-
-    from livekit.agents.telemetry import set_tracer_provider
 
     auth = base64.b64encode(f"{public_key}:{secret_key}".encode()).decode()
     exporter = OTLPSpanExporter(

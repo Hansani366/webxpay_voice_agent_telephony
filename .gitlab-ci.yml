@@ -1,0 +1,4 @@
+# GitLab CI/CD. For now it has only the Dependabot jobs.
+# They run only in the weekly pipeline schedule (see .gitlab/dependabot-ci.yml).
+include:
+  - local: .gitlab/dependabot-ci.yml

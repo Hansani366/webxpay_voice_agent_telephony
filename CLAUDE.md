@@ -41,6 +41,11 @@ All code is in `src/webxpay_agent/`: `main.py` (worker + `entrypoint`), `agent.p
 
 `pyproject.toml` + `uv.lock` are the only dependency sources (Docker uses `uv sync --locked`); change deps with `uv add`/`uv remove`. Python ≥3.11 (local 3.11, Docker 3.13; 3.14 fails — `livekit-blingfire` has no wheel). LiveKit Agents 1.9.x; `gemini-3.8-live` needs `livekit-plugins-google` ≥1.8.5. With 3.8 models tool calls are non-blocking by default. `turn_detection=` is deprecated in 1.9 (works until 2.0); the replacement may assume LiveKit Cloud, and this deployment is self-hosted.
 
+## Code checks
+
+- Pre-commit hooks run on every commit: file hygiene, gitleaks (secrets) and `ruff check` (`ruff.toml`). Run them all with `uvx pre-commit run --all-files`. Do not skip them with `--no-verify`.
+- Dependabot: `.github/dependabot.yml` for GitHub and `.gitlab/dependabot.yml` with `.gitlab/dependabot-ci.yml` for GitLab (dependabot-gitlab, weekly pipeline schedule with `DEPENDABOT=true`). Keep both config files in step.
+
 ## Deployment
 
 There is no CI/CD. The agent runs as its own Docker container on the self-hosted LiveKit server (not inside LiveKit) and connects to LiveKit over `LIVEKIT_URL`. The repo is cloned to `/opt/voice-ai-agents/hutch_webxpay_final_english_ai_agent` and deployed by hand with `docker compose up -d --build`, which builds the image from the clone (`docker-compose.yml` has `build: .`). To update: `git pull && docker compose up -d --build`.

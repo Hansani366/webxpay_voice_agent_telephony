@@ -25,7 +25,7 @@ import re
 import time
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 import httpx
@@ -71,7 +71,7 @@ def _append_local(name: str, record: dict) -> None:
         config.LOCAL_RECORDS_DIR.mkdir(parents=True, exist_ok=True)
         with open(config.LOCAL_RECORDS_DIR / f"{name}.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         logger.error("Could not write local %s record: %s", name, e)
 
 
@@ -208,7 +208,7 @@ class WebxPayClient:
             return r.json() if r.content else {}
         except WebxPayUnavailable as e:
             logger.error("API write %s failed (%s); saving to logs/%s.jsonl", path, e, local_name)
-            _append_local(local_name, {"saved_at": datetime.now(timezone.utc).isoformat(), **body})
+            _append_local(local_name, {"saved_at": datetime.now(UTC).isoformat(), **body})
             return None
 
     async def create_case(
