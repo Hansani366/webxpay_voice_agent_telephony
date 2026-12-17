@@ -5,7 +5,7 @@ requires-python = ">=3.11"
 dependencies = [
     "dotenv>=0.9.9",
     "httpx>=0.28",
-    "livekit-agents[google,mcp,openai,silero]~=1.8",
+    "livekit-agents[google,mcp,openai,silero]~=1.9",
     "livekit-plugins-google>=1.8.5",
     "livekit-plugins-noise-cancellation~=0.2",
     "livekit-plugins-turn-detector>=1.8",
