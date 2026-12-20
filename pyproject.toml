@@ -6,12 +6,12 @@ dependencies = [
     "dotenv>=0.9.9",
     "httpx>=0.28",
     "livekit-agents[google,mcp,openai,silero]~=1.8",
-    "livekit-plugins-google>=1.8.5",
-    "livekit-plugins-noise-cancellation~=0.2",
-    "livekit-plugins-turn-detector>=1.8",
+    "livekit-plugins-google>=1.9.5",
+    "livekit-plugins-noise-cancellation~=0.3",
+    "livekit-plugins-turn-detector>=1.9.5",
     "opentelemetry-exporter-otlp-proto-http>=1.30",
     "opentelemetry-sdk>=1.30",
-    "python-dotenv>=1.1.1",
+    "python-dotenv>=1.2.4",
 ]
 
 [build-system]
